@@ -1,6 +1,6 @@
 # Verification record
 
-## November 30 refresh and reviewed release
+## November 30 refresh and publication
 
 The November 30 refresh retains **3,003 ads: 1,373 active, 21 sold and 1,609 stale**, with **28 newly indexed ads** and **six price changes, all decreases**, versus November 26. The **154 active-to-stale transitions** follow the unchanged 14-day age policy; absence is not evidence of a sale. **1,270 ads** were observed this session and **1,733 retain earlier dates**. Counts describe advertisements, not independently verified unique available boats.
 
@@ -14,7 +14,9 @@ Typecheck and **319 unit/integration tests plus one platform-specific skip acros
 
 The existing compact catalog is **6,673,157 bytes** for 3,003 ads and 40 evidence chunks. The 25% growth scenario is **7,784,496 bytes** for 3,754 ads and 49 chunks. Both pass the unchanged **8,388,608-byte** limit and full field/filter equivalence. The 10,000-ad simulation remains safely refused; partitioning is still needed before larger growth. These are local Node measurements, not mobile timing guarantees.
 
-The local Pages-path build, exact reviewed-release verification and all 12 production browser checks passed. Root-build checks, publication, public verification and hosted validation are pending. Older release checkpoints below remain historical. No dependency update, SBOM regeneration or fresh vulnerability-audit claim is made.
+[Pages run 46512171960](https://github.com/PNelsonFTP/BoatMarket/actions/runs/46512171960) deployed commit `2d11bfbc40c3791e5c83c89016cf325e459912df` successfully. Public verification at **2026-11-30T21:06:03.751Z** matched the canonical snapshot, compact catalog, all **40 evidence shards**, source/SBOM review and deployed commit/workflow identity. Desktop/mobile checks at **2026-11-30T21:06:06.098Z** passed inventory counts, filters, image decoding and layout with no page errors: **66 nearby picks, 41 MasterCraft/peer matches and 16 fishing matches**. Local root, local Pages and public production suites each passed **12/12**. The root build remains ready for local startup; no persistent service was started.
+
+[Validation run 46512153261](https://github.com/PNelsonFTP/BoatMarket/actions/runs/46512153261) passed **all four jobs by 2026-11-30T21:11:28Z**: Windows **320 tests**; Ubuntu **319 plus one platform-specific skip**; **22 development, 12 root-production and 12 Pages-production browser checks on each platform**; both builds, catalog budgets/equivalence, SBOM/schema checks and both container inventories/smoke probes. Completed logs remain private under `data/refresh-2026-11-30/`. This follow-up changes documentation only; deployed application/data remains commit `2d11bfbc40c3791e5c83c89016cf325e459912df`. Older release checkpoints below remain historical. No dependency update, SBOM regeneration or fresh vulnerability-audit claim is made.
 
 [Validation run 45842184570](https://github.com/PNelsonFTP/BoatMarket/actions/runs/45842184570) passed all four jobs by **2026-11-26T14:58:44Z**: Windows **320 tests**; Ubuntu **319 plus one platform-specific skip**; **22 development, 12 root-production and 12 Pages-production browser checks on each platform**; both builds, catalog budget/equivalence, source SBOM/schema checks and both container inventories/smoke probes. Completed logs remain private under `data/refresh-2026-11-26/`. No dependency update or fresh advisory audit is claimed. This follow-up changes documentation only; the deployed data/application remains commit `88c1fd29c0048ceb134a164bb2badb1c08f45b5b`.
 

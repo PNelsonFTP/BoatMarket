@@ -1,6 +1,6 @@
 # Source research and coverage
 
-**November 30 checkpoint:**
+**November 30 checkpoint:** the explicitly partial reviewed inventory is now published and its public files/provenance verified. See [VALIDATION.md](VALIDATION.md) for completed publication and hosted-test evidence.
 
 **Nine of twelve inventories were accepted; eight source scopes are complete.** Accepted-inventory detail coverage is **295/296**, with one denied Lake County detail unresolved. Ted’s incomplete inventory supplied **41 partial summaries and two successful detail attempts outside that accepted scope**. Across all attempts: **299 details attempted, 297 succeeded and two failed**; the OnlyInboards timeout was recovered in a permitted continuation, while the Lake County HTTP 403 remains unresolved. All 166 eligible OnlyInboards details ultimately succeeded. Three bounded collection passes and explicit partial finalization preserve every attempt and original observation date; no eligible continuation remains.
 
