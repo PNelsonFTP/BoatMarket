@@ -1,12 +1,12 @@
 {
   "snapshot": true,
-  "path": "snapshots/993088d0f59a20c47d9f74e7bbbb926fb40eed386ad3094871c9ab78e3236def.json",
-  "sha256": "993088d0f59a20c47d9f74e7bbbb926fb40eed386ad3094871c9ab78e3236def",
-  "activationId": "2beaa7e3-df38-4835-aca5-723a3a967fd6",
+  "path": "snapshots/ea44ea2da261020e77ad81bbcfeccbf56eb35a8040b6d9a111158cd5a4521571.json",
+  "sha256": "ea44ea2da261020e77ad81bbcfeccbf56eb35a8040b6d9a111158cd5a4521571",
+  "activationId": "b7afdc6a-fe40-405f-a571-1d2ec0f75b92",
   "catalog": {
     "version": 1,
-    "path": "catalogs/7aa96787d2cc567218e1a1cc66902e0440ba8705bdb7b2338bb3e048c5ce14da.json",
-    "sha256": "7aa96787d2cc567218e1a1cc66902e0440ba8705bdb7b2338bb3e048c5ce14da",
-    "snapshotHash": "993088d0f59a20c47d9f74e7bbbb926fb40eed386ad3094871c9ab78e3236def"
+    "path": "catalogs/8616d418bc7e610d9a92c12d090540958ffc248ddd510e06b5cf8267441bc135.json",
+    "sha256": "8616d418bc7e610d9a92c12d090540958ffc248ddd510e06b5cf8267441bc135",
+    "snapshotHash": "ea44ea2da261020e77ad81bbcfeccbf56eb35a8040b6d9a111158cd5a4521571"
   }
 }

@@ -1,5 +1,17 @@
 # BoatScout handoff
 
+**December 8 refresh — staged locally:**
+
+The December 8 refresh retains **3,101 ads: 1,431 active, 22 sold and 1,648 stale**, with **98 newly indexed ads**, **39 price changes (31 decreases)** and **40 status changes** versus November 30. The 39 active-to-stale transitions follow the unchanged 14-day age policy; one ad changed from active to source-reported sold. **1,265 ads were observed this session; 1,836 retain earlier dates.** Counts describe advertisements, not independently verified unique available boats; absence does not establish a sale.
+
+**Ten of twelve inventories were accepted; nine source scopes are complete.** Accepted-inventory detail coverage is **274/294**: all **20 unresolved details belong to Miller’s** and were challenged. All 164 eligible OnlyInboards details succeeded across two bounded collection passes. All-attempt totals are **294 detail requests, 274 successes and 20 failures**, with no successful detail attempts outside accepted inventory scope. Explicit partial finalization preserves original capture dates and failure evidence; no eligible continuation remains.
+
+Miller’s accepted its **20-ad inventory summaries**, but all 20 planned detail pages encountered access challenges and were not retried. Inventory acceptance does not establish fresh detail evidence. Huber’s inventory remains HTTP 403, and Gordy’s configured route/parser remains unsupported. **The November 30 Lake County and Ted’s gaps recovered today:** Lake County accepted 26 summaries and completed all seven requested details; Ted’s accepted 59 summaries and completed all three requested details. Source configuration, quality gates and access policy are unchanged.
+
+Typecheck and **319 unit/integration tests plus one platform-specific skip across 45 files** passed. Verified backup, SQLite integrity and protected-record comparison passed: 52 samples, eight saved searches and six duplicate decisions are intact, with zero unfinished ingestion runs or active locks. Automated privacy checks found zero blocking issues and zero configured credential matches. Independent review checked **153 possible contact-bearing ads** and verified **one new source-published phone value** in a new Bass Boat Central Skeeter ad against both retained source HTML and parsed evidence. The comparison uses the exact November 30 public snapshot; no additional source request was needed.
+
+The exact release is approved. The local Pages-path build, matching built-release verification and all 12 production browser checks passed. Root-build checks, publication, public verification and hosted validation are pending. Older checkpoints below remain historical. No application/source configuration, dependencies, private workspace records, geocoding/routing providers, services or notification destinations changed. See [LIVE_DATA.md](LIVE_DATA.md) and [VALIDATION.md](VALIDATION.md) for the exact snapshot, benchmark and release evidence.
+
 **November 30 public refresh:**
 
 The November 30 refresh retains **3,003 ads: 1,373 active, 21 sold and 1,609 stale**, with **28 newly indexed ads** and **six price changes, all decreases**, versus November 26. The **154 active-to-stale transitions** follow the unchanged 14-day age policy; absence is not evidence of a sale. **1,270 ads** were observed this session and **1,733 retain earlier dates**. Counts describe advertisements, not independently verified unique available boats.
