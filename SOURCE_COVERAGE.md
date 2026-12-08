@@ -1,12 +1,12 @@
 # Source research and coverage
 
-**December 8 checkpoint — collection finalized with explicit partial coverage:**
+**December 8 checkpoint — reviewed partial release published and verified:**
 
 **Ten of twelve inventories were accepted; nine source scopes are complete.** Accepted-inventory detail coverage is **274/294**: all **20 unresolved details belong to Miller’s** and were challenged. All 164 eligible OnlyInboards details succeeded across two bounded collection passes. All-attempt totals are **294 detail requests, 274 successes and 20 failures**, with no successful detail attempts outside accepted inventory scope. Explicit partial finalization preserves original capture dates and failure evidence; no eligible continuation remains.
 
 Miller’s accepted its **20-ad inventory summaries**, but all 20 planned detail pages encountered access challenges and were not retried. Inventory acceptance does not establish fresh detail evidence. Huber’s inventory remains HTTP 403, and Gordy’s configured route/parser remains unsupported. **The November 30 Lake County and Ted’s gaps recovered today:** Lake County accepted 26 summaries and completed all seven requested details; Ted’s accepted 59 summaries and completed all three requested details. Source configuration, quality gates and access policy are unchanged.
 
-Session `7e5778ac-2b51-49aa-9fe1-27616d8d417b` retained 3,101 ads with 98 newly indexed, 31 price decreases, 1,265 observed this session and 1,836 retaining earlier dates. Collection totals: **347 fresh fetches, 12 same-session cache hits and 85 successful inventory-page operations**. Repeated operations are not additional distinct ads/pages; cached observations keep their capture dates. Publication and hosted-test status are pending in [VALIDATION.md](VALIDATION.md).
+Session `7e5778ac-2b51-49aa-9fe1-27616d8d417b` retained 3,101 ads with 98 newly indexed, 31 price decreases, 1,265 observed this session and 1,836 retaining earlier dates. Collection totals: **347 fresh fetches, 12 same-session cache hits and 85 successful inventory-page operations**. Repeated operations are not additional distinct ads/pages; cached observations keep their capture dates. Publication, public verification and all four hosted validation jobs succeeded; see [VALIDATION.md](VALIDATION.md) for exact evidence.
 
 **Gordy’s December 8 diagnostic:** the robots-permitted [redesigned public inventory](https://gordysboats.com/boats/) returned HTTP 200 with **54 unique detail links**, while the current adapter parsed **zero ads** and the legacy embedded server state remains absent. These links are diagnostics, not accepted listings or a verified complete inventory. No parser/configuration change, preview application or baseline advance was made. Canonical-origin configuration, markup/pagination fixtures, stable IDs and guarded adapter integration remain required.
 

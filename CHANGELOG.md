@@ -1,6 +1,6 @@
 # BoatScout delivery history
 
-## December 8, 2026 — Inventory refresh
+## December 8, 2026 — Reviewed inventory refresh and publication
 
 The December 8 refresh retains **3,101 ads: 1,431 active, 22 sold and 1,648 stale**, with **98 newly indexed ads**, **39 price changes (31 decreases)** and **40 status changes** versus November 30. The 39 active-to-stale transitions follow the unchanged 14-day age policy; one ad changed from active to source-reported sold. **1,265 ads were observed this session; 1,836 retain earlier dates.** Counts describe advertisements, not independently verified unique available boats; absence does not establish a sale.
 
@@ -8,7 +8,9 @@ The December 8 refresh retains **3,101 ads: 1,431 active, 22 sold and 1,648 stal
 
 Miller’s accepted its **20-ad inventory summaries**, but all 20 planned detail pages encountered access challenges and were not retried. Inventory acceptance does not establish fresh detail evidence. Huber’s inventory remains HTTP 403, and Gordy’s configured route/parser remains unsupported. **The November 30 Lake County and Ted’s gaps recovered today:** Lake County accepted 26 summaries and completed all seven requested details; Ted’s accepted 59 summaries and completed all three requested details. Source configuration, quality gates and access policy are unchanged.
 
-The exact release is approved. The local Pages-path build, matching built-release verification and all 12 production browser checks passed. Root-build checks, publication, public verification and hosted validation are pending. Older checkpoints below remain historical. No application/source configuration, dependencies, private workspace records, geocoding/routing providers, services or notification destinations changed. See [LIVE_DATA.md](LIVE_DATA.md) and [VALIDATION.md](VALIDATION.md).
+[Pages run 48141534271](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48141534271) deployed commit `f7afbc826c9d9d156ee7ac1675a76310ec793b70` successfully. Public verification at **2026-12-08T21:13:57.639Z** matched the canonical snapshot, compact catalog and all **41 evidence shards**, source/SBOM review and deployed commit/workflow identity. Desktop/mobile checks at **2026-12-08T21:13:59.348Z** passed 3,101-ad counts, filters, photo decoding and layout with zero page errors: **72 nearby picks, 43 MasterCraft/peer matches and 20 fishing matches**. Local Pages, local root and public production suites each passed **12/12**. The root build remains ready for local startup; no persistent service was started.
+
+[Validation run 48141513218](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48141513218) passed **all four jobs by 2026-12-08T19:36:12Z**: Windows **320 tests**; Ubuntu **319 plus one platform-specific skip**; **22 development, 12 root-production and 12 Pages-production browser checks on each platform**; both builds, catalog budgets/equivalence, source SBOM/schema checks and both container inventories/smoke probes. Completed logs remain private under `data/refresh-2026-12-08/`. This follow-up changes documentation only; deployed application/data remains commit `f7afbc826c9d9d156ee7ac1675a76310ec793b70`. Older checkpoints below remain historical. No application/source configuration, dependencies, private workspace records, geocoding/routing providers, services or notification destinations changed. See [LIVE_DATA.md](LIVE_DATA.md) and [VALIDATION.md](VALIDATION.md).
 
 ## November 30, 2026 — Reviewed inventory refresh and publication
 
