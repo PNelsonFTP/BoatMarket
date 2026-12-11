@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "createdAt": "2026-12-08T19:20:12.358Z",
-  "snapshotHash": "ea44ea2da261020e77ad81bbcfeccbf56eb35a8040b6d9a111158cd5a4521571",
-  "snapshotBytes": 31992762,
-  "listings": 3101,
+  "createdAt": "2026-12-11T22:30:50.508Z",
+  "snapshotHash": "533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080",
+  "snapshotBytes": 32956974,
+  "listings": 3124,
   "sourceHash": "8fbb7611cb5b647d1eefda29714f7e242b146e1996cd958fb674b88fad688b48",
-  "sourceCommit": "2021e39dc7ccbbb452bddb4700849bd14c15d6f2",
+  "sourceCommit": "98b26d588da56253f26dbb5f689a73547c848283",
   "packageLockHash": "07da22e2a6a002c0c9ea2c2836257d28d4c60b011439f5d645f8c57ec173b15e",
   "sboms": [
     {
@@ -25,10 +25,11 @@
     "issues": [],
     "warnings": [
       "Snapshot came from an explicitly partial collection",
-      "1648 ads were last observed more than 14 days ago",
-      "153 ads contain possible source-published contact details; review before publishing"
+      "1715 ads were last observed more than 14 days ago",
+      "154 ads contain possible source-published contact details; review before publishing"
     ],
     "contactListingIds": [
+      "26557774f1ed2cecd5119109",
       "386b1add0b14aa6a155b6115",
       "82fed58df29c6484a14a187b",
       "4fcd1b497481250a5d8541bf",
@@ -185,14 +186,14 @@
     ],
     "observationRange": {
       "oldest": "2026-09-08T01:17:51.923Z",
-      "newest": "2026-12-08T19:12:41.331Z"
+      "newest": "2026-12-11T22:30:27.053Z"
     }
   },
   "approval": {
-    "reviewHash": "1a6c1143713808676d7c7d08f998b059e9cfc950068872cda472607a1658e20c",
-    "reviewedAt": "2026-12-08T19:21:57.400Z",
+    "reviewHash": "e08de668c57a285e9d07e3dc428a47f78e9b60e27c5ad04027e51339795579cc",
+    "reviewedAt": "2026-12-11T22:31:40.184Z",
     "privacyReviewed": true,
     "acceptedWarnings": true
   },
-  "generation": "snapshots/ea44ea2da261020e77ad81bbcfeccbf56eb35a8040b6d9a111158cd5a4521571.json"
+  "generation": "snapshots/533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080.json"
 }

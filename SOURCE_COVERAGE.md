@@ -1,5 +1,9 @@
 # Source research and coverage
 
+## December 11 scan
+
+Ten of 12 inventories passed review. Nine sources completed all planned checks. Of 290 eligible details, 270 succeeded, including all 163 on OnlyInboards across two passes. Miller’s supplied 20 summaries and challenged all 20 detail requests. Huber’s returned HTTP 403 and Gordy’s redirected to a different origin. The collector preserved older evidence dates and exhausted eligible retries. See [source counts and failures](LIVE_DATA.md).
+
 **December 8 checkpoint — reviewed partial release published and verified:**
 
 **Ten of twelve inventories were accepted; nine source scopes are complete.** Accepted-inventory detail coverage is **274/294**: all **20 unresolved details belong to Miller’s** and were challenged. All 164 eligible OnlyInboards details succeeded across two bounded collection passes. All-attempt totals are **294 detail requests, 274 successes and 20 failures**, with no successful detail attempts outside accepted inventory scope. Explicit partial finalization preserves original capture dates and failure evidence; no eligible continuation remains.

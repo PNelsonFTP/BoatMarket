@@ -1,5 +1,11 @@
 # BoatScout delivery history
 
+## December 11, 2026 — Inventory refresh
+
+The December 11 scan observed **1,242 ads** and retained 1,882 with earlier dates. Of **3,124 ads**, **1,387 are active**, 22 are marked sold and 1,715 are stale. Since December 8, Craigslist added 19 ads and OnlyInboards added four. Four prices fell. All 67 status changes were active ads reaching the 14-day stale threshold.
+
+[Coverage and release evidence](LIVE_DATA.md) document the three access gaps. Application code and dependencies are unchanged.
+
 ## December 8, 2026 — Reviewed inventory refresh and publication
 
 The December 8 refresh retains **3,101 ads: 1,431 active, 22 sold and 1,648 stale**, with **98 newly indexed ads**, **39 price changes (31 decreases)** and **40 status changes** versus November 30. The 39 active-to-stale transitions follow the unchanged 14-day age policy; one ad changed from active to source-reported sold. **1,265 ads were observed this session; 1,836 retain earlier dates.** Counts describe advertisements, not independently verified unique available boats; absence does not establish a sale.

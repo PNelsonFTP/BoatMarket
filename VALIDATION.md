@@ -1,5 +1,17 @@
 # Verification record
 
+## December 11 inventory checks
+
+Ten of 12 inventories passed review. Nine sources completed all planned checks. Of 290 eligible details, 270 succeeded, including all 163 on OnlyInboards across two passes. Miller’s supplied 20 summaries and challenged all 20 detail requests. Huber’s returned HTTP 403 and Gordy’s redirected to a different origin. The collector preserved older evidence dates and exhausted eligible retries.
+
+Both collection backups passed SQLite and file checks (294 and 309 hashes). The final database comparison confirmed unchanged protected tables, eight saved searches, six duplicate decisions and 52 samples. No locks or unfinished runs remained. All 3,101 previous ad IDs remain present.
+
+The privacy review flagged 154 ads with possible contact details. The comparison found no new contact values across the snapshot. The one phone number newly associated with an ad matched the exact retained OnlyInboards detail page and parsed listing. No configured credential matched the export. Release review `e08de668c57a285e9d07e3dc428a47f78e9b60e27c5ad04027e51339795579cc` had zero blocking issues.
+
+Type checking and 319 tests across 45 files passed with one platform skip. The local Pages build matched the approved snapshot and passed all 12 production browser checks. The 3,124-ad catalog uses 6,928,024 bytes with 41 detail files. At 25% growth, 3,905 ads require 8,075,377 bytes with 51 detail files, leaving 313,231 bytes below the 8 MiB limit. Field and filter comparisons passed for both sizes. The limit blocked the 10,000-ad simulation as intended.
+
+The reviewed snapshot is ready for deployment. Public verification is pending.
+
 ## December 8 refresh and publication
 
 The December 8 refresh retains **3,101 ads: 1,431 active, 22 sold and 1,648 stale**, with **98 newly indexed ads**, **39 price changes (31 decreases)** and **40 status changes** versus November 30. The 39 active-to-stale transitions follow the unchanged 14-day age policy; one ad changed from active to source-reported sold. **1,265 ads were observed this session; 1,836 retain earlier dates.** Counts describe advertisements, not independently verified unique available boats; absence does not establish a sale.

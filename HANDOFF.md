@@ -1,5 +1,15 @@
 # BoatScout handoff
 
+## December 11 refresh
+
+The December 11 scan observed **1,242 ads** and retained 1,882 with earlier dates. Of **3,124 ads**, **1,387 are active**, 22 are marked sold and 1,715 are stale. Since December 8, Craigslist added 19 ads and OnlyInboards added four. Four prices fell. All 67 status changes were active ads reaching the 14-day stale threshold.
+
+Ten of 12 inventories passed review. Nine sources completed all planned checks. Of 290 eligible details, 270 succeeded, including all 163 on OnlyInboards across two passes. Miller’s supplied 20 summaries and challenged all 20 detail requests. Huber’s returned HTTP 403 and Gordy’s redirected to a different origin. The collector preserved older evidence dates and exhausted eligible retries.
+
+The reviewed snapshot is ready for deployment. Public verification is pending.
+
+See [the scan report](LIVE_DATA.md) and [validation record](VALIDATION.md). Private receipts are in `data/refresh-2026-12-11/`.
+
 **December 8 public refresh:**
 
 The December 8 refresh retains **3,101 ads: 1,431 active, 22 sold and 1,648 stale**, with **98 newly indexed ads**, **39 price changes (31 decreases)** and **40 status changes** versus November 30. The 39 active-to-stale transitions follow the unchanged 14-day age policy; one ad changed from active to source-reported sold. **1,265 ads were observed this session; 1,836 retain earlier dates.** Counts describe advertisements, not independently verified unique available boats; absence does not establish a sale.

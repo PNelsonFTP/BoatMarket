@@ -1,6 +1,6 @@
 # BoatScout
 
-**Live website:** [BoatMarket](https://pnelsonftp.github.io/BoatMarket/) — December 8 inventory: **3,101 ads (1,431 active)**, **98 newly indexed**, **31 price drops**. Published and publicly verified; Windows, Linux and both container checks passed. Ten inventories were accepted; source/detail gaps remain explicit in [LIVE_DATA.md](LIVE_DATA.md).
+[BoatMarket](https://pnelsonftp.github.io/BoatMarket/) — **December 11 inventory** includes **1,387 active ads** out of 3,124 retained, with **23 newly indexed ads** and **four price drops** since December 8. Local review complete. Deployment pending. See [the scan report](LIVE_DATA.md) for coverage gaps.
 
 A boat-search workspace with a GitHub Pages website and an authenticated local backend. Search, save, compare, map, track prices, and monitor boat listings across configured sources.
 
@@ -10,7 +10,7 @@ A boat-search workspace with a GitHub Pages website and an authenticated local b
 
 If another application uses port 3000, preserve it. Run `npm run build` followed by `npm start` and open **http://127.0.0.1:4310** for the website and API together; run `npm run worker` separately when collection is wanted. Browser tests use isolated port 3002.
 
-**October 21 engineering update:** improvements **1–7, 10 and 11** from the engineering review are implemented: full-size listing imports, hull/engine separation, accepted inventory baselines, durable refresh sessions, production browser checks, Market grouping counts, scan progress, a smaller verified search catalog and reviewed archive/log lifecycle tools. See [IMPLEMENTATION_2026-10-21.md](IMPLEMENTATION_2026-10-21.md) for behavior, measurements and limits. Restart an existing API/worker after pulling to load the new routes; no database migration is needed. That implementation pass preserved earlier observation dates; the latest December 8 refresh is recorded in [LIVE_DATA.md](LIVE_DATA.md).
+**October 21 engineering update:** improvements **1–7, 10 and 11** from the engineering review are implemented: full-size listing imports, hull/engine separation, accepted inventory baselines, durable refresh sessions, production browser checks, Market grouping counts, scan progress, a smaller verified search catalog and reviewed archive/log lifecycle tools. See [IMPLEMENTATION_2026-10-21.md](IMPLEMENTATION_2026-10-21.md) for behavior, measurements and limits. Restart an existing API/worker after pulling to load the new routes; no database migration is needed. That implementation pass preserved earlier observation dates; the latest December 11 refresh is recorded in [LIVE_DATA.md](LIVE_DATA.md).
 
 ## Documentation map
 

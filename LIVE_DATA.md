@@ -1,30 +1,30 @@
-# Live inventory — December 8, 2026
+# Live inventory — December 11, 2026
 
-The refresh retained **3,101 real ads: 1,431 active, 22 sold and 1,648 stale**, with **98 newly indexed ads**, **39 price changes (31 decreases)** and **40 status changes** compared with the preceding November 30 inventory. Status transitions: active → stale: 39; active → sold: 1. Age-based staleness is not evidence of a sale. **1,265 ads were observed during this session; 1,836 retain earlier observation dates.** Counts describe advertisements, not independently verified available boats; newly indexed ads can be reposts or cross-listings.
+The December 11 scan observed **1,242 ads** and retained 1,882 with earlier dates. Of **3,124 ads**, **1,387 are active**, 22 are marked sold and 1,715 are stale. Since December 8, Craigslist added 19 ads and OnlyInboards added four. Four prices fell. All 67 status changes were active ads reaching the 14-day stale threshold. Ads can include reposts and cross-listings.
 
-The reviewed snapshot is live on the [public website](https://pnelsonftp.github.io/BoatMarket/). Deployment succeeded and public hash/catalog/build verification completed at **2026-12-08T21:13:57.639Z**. Desktop/mobile website checks are recorded in [VALIDATION.md](VALIDATION.md).
+The exact reviewed snapshot is staged locally for publication. The public site remains on its previous release until the reviewed Pages workflow and public verification complete.
 
 Verified backups protect the earlier data and every collection pass. The snapshot preserves the original partial outcome and capture dates. Lake Holiday search presets, source access policies, duplicate-review decisions, application source, dependency versions and all three approved source SBOM hashes are unchanged. The existing compact catalog omits only top-level null values restored by schema defaults, preserving zero values, nested evidence, canonical snapshots and historical catalog verification. The unchanged 8 MiB publication limit and the 25% growth benchmark are checked separately before publication; search partitioning remains future work. The site includes the October 21 engineering improvements, including the smaller search catalog, on-demand evidence, import fixes and grouping-basis counts.
 
 ## Current inventory
 
-1,271 active ads have a price; 915 active ads have source coordinates within 150 straight-line miles of Lake Holiday. 55 active ads have unknown coordinates. The 52 fictional samples remain separate and excluded from publication.
+1,227 active ads have a price; 872 active ads have source coordinates within 150 straight-line miles of Lake Holiday. 54 active ads have unknown coordinates. The 52 fictional samples remain separate and excluded from publication.
 
 | Source | Retained ads | Observed this session | Active ads | Active within 150 mi |
 |---|---:|---:|---:|---:|
-| Bass Boat Central | 72 | 55 | 56 | 14 |
+| Bass Boat Central | 72 | 54 | 55 | 14 |
 | Bedford Sales & Outdoors | 34 | 28 | 30 | 30 |
-| Craigslist | 1968 | 510 | 638 | 542 |
+| Craigslist | 1987 | 490 | 595 | 500 |
 | Fox Lake Harbor | 68 | 52 | 52 | 52 |
 | Gordy’s Marine | 35 | 0 | 0 | 0 |
 | Huber’s Marine | 35 | 0 | 0 | 0 |
 | Lake County Watersports | 33 | 26 | 26 | 26 |
 | Miller’s Sport Center | 28 | 20 | 18 | 18 |
-| OnlyInboards | 713 | 478 | 527 | 149 |
+| OnlyInboards | 717 | 476 | 528 | 149 |
 | Quest Watersports | 8 | 7 | 7 | 7 |
 | Starved Rock Marina | 32 | 30 | 17 | 17 |
-| Ted’s Boatarama | 75 | 59 | 60 | 60 |
-| **Total** | **3101** | **1265** | **1431** | **915** |
+| Ted’s Boatarama | 75 | 59 | 59 | 59 |
+| **Total** | **3124** | **1242** | **1387** | **872** |
 
 Ads absent from this session retain their original dates. The unchanged 14-day threshold marks older active records stale. A fresh summary does not establish that every detail field was reverified.
 
@@ -34,51 +34,51 @@ Home remains **41.6180404, -88.6682705**. Factory presets are unchanged, includi
 
 | Quick search | Matching ads | Grouped research records |
 |---|---:|---:|
-| Lake Holiday · nearby picks | 72 | 72 |
-| Fishing · 200+ hp · nearby | 20 | 20 |
+| Lake Holiday · nearby picks | 71 | 71 |
+| Fishing · 200+ hp · nearby | 19 | 19 |
 | MasterCraft & peers · up to 21 ft | 43 | 43 |
 | Wider search · within 250 mi | 100 | 100 |
-| Include unknown lengths · verify first | 88 | 88 |
-| All nearby ads · no lake screen | 915 | 915 |
+| Include unknown lengths · verify first | 87 | 87 |
+| All nearby ads · no lake screen | 872 | 872 |
 
-Distances are straight-line estimates, not driving times. No routing or public geocoding provider was enabled. There are 6 multi-ad groups containing 15 ads and 3092 research records in the full pool. Existing duplicate decisions were preserved; unresolved cross-listings can remain.
+Distances are straight-line estimates, not driving times. No routing or public geocoding provider was enabled. There are 6 multi-ad groups containing 15 ads and 3115 research records in the full pool. Existing duplicate decisions were preserved; unresolved cross-listings can remain.
 
 ## Full-scan evidence
 
-Reviewable session **7e5778ac-2b51-49aa-9fe1-27616d8d417b** ran **2026-12-08T18:31:04.305Z–2026-12-08T19:19:41.262Z**, with 2 bounded collection passes followed by explicit reviewed finalization. Outcome: **partial**; **10/12** inventory outcomes accepted and **9/12** source scopes complete. Accepted-inventory sources cover **274/294** eligible details, with **20** remaining in that scope. **0 successful detail attempts from unaccepted inventories are counted separately** and do not increase accepted-scope completeness. Across all source attempts, **20** detail requests failed; the attempts remain explicitly documented below and in the original reports. Failed details within accepted inventories remain unresolved in that scope; detail attempts from unaccepted inventories are tracked separately. All component reports and original capture times are retained; cached observations are not relabeled fresh.
+Session `d8d5bce6-8b99-4eae-953a-88109cdd318d` ran from 2026-12-11T21:49:01.077Z to 2026-12-11T22:30:41.128Z. The reviewed outcome was **partial**. Ten of 12 inventories passed review. Nine sources completed all planned checks. Of 290 eligible details, 270 succeeded, including all 163 on OnlyInboards across two passes. Miller’s supplied 20 summaries and challenged all 20 detail requests. Huber’s returned HTTP 403 and Gordy’s redirected to a different origin. The collector preserved older evidence dates and exhausted eligible retries.
 
-Collection-attempt totals: **347 fresh fetches**, **12 cache hits**, **85 successful inventory-page operations**, and **274 successful detail-page operations**. Repeated operations across passes are not additional distinct ads or pages. Session reports separately reconcile unique URL/capture observations. The supported one-hour cache policy is used throughout; previous multi-day captures were refreshed, while any same-session reuse preserves its original timestamp. Permanent source limits and quality thresholds were not changed.
+The collector made **343 fresh fetches** and reused 12 inventory pages captured in this session. The 85 successful inventory operations include these repeat reads. The one-hour cache preserved original timestamps.
 
 | Source | Outcome | Parsed ads (including incomplete inventory) | Newly indexed | Accepted-scope details succeeded / eligible |
 |---|---|---:|---:|---:|
-| Craigslist | complete | 510 | 64 | 61/61 |
-| Bedford Sales & Outdoors | complete | 28 | 5 | 28/28 |
-| OnlyInboards | complete | 478 | 22 | 164/164 |
-| Miller’s Sport Center | inventory accepted / detail gap | 20 | 3 | 0/20 |
+| Craigslist | complete | 490 | 19 | 58/58 |
+| Bedford Sales & Outdoors | complete | 28 | 0 | 28/28 |
+| OnlyInboards | complete | 476 | 4 | 163/163 |
+| Miller’s Sport Center | inventory accepted / detail gap | 20 | 0 | 0/20 |
 | Huber’s Marine | partial / restricted | 0 | 0 | 0/0 |
 | Fox Lake Harbor | complete | 52 | 0 | 11/11 |
-| Lake County Watersports | complete | 26 | 3 | 7/7 |
+| Lake County Watersports | complete | 26 | 0 | 7/7 |
 | Ted’s Boatarama | complete | 59 | 0 | 3/3 |
 | Gordy’s Marine | partial / restricted | 0 | 0 | 0/0 |
-| Bass Boat Central | complete | 55 | 1 | 0/0 |
+| Bass Boat Central | complete | 54 | 0 | 0/0 |
 | Starved Rock Marina | complete | 30 | 0 | 0/0 |
 | Quest Watersports | complete | 7 | 0 | 0/0 |
 
-Remaining coverage gaps:
+### Remaining coverage gaps
 
-- **Miller’s Sport Center:** inventory accepted; 20 unresolved accepted-inventory details, plus 0 failed and 0 successful detail attempts from unaccepted inventories. Recorded reasons: challenge. Request failures: detail: Source returned an access challenge; use manual import (20 requests) ([example source URL](https://www.millerssport.com/in-stock-inventory-c-62.html?invid=2007)). Accepted inventory summaries retain their actual capture times. Inventory acceptance does not establish fresh detail evidence; failed, challenged or retained detail fields keep their original evidence dates. Full request evidence remains in the retained session reports.
-- **Huber’s Marine:** inventory rejected; 0 unresolved accepted-inventory details, plus 0 failed and 0 successful detail attempts from unaccepted inventories. Recorded reasons: access-denied, quality. Request failures: inventory: Source returned HTTP 403 ([source URL](https://www.hubersmarine.com/search/inventory/availability/In%20Stock)). No ads from this source were observed this session; retained ads and detail fields keep their original dates. Full request evidence remains in the retained session reports.
-- **Gordy’s Marine:** inventory rejected; 0 unresolved accepted-inventory details, plus 0 failed and 0 successful detail attempts from unaccepted inventories. Recorded reasons: other, quality. Request failures: inventory: Cross-origin redirect: configure the final source URL directly ([source URL](https://www.gordysboats.com/wisconsin-all-boat-inventory/)). No ads from this source were observed this session; retained ads and detail fields keep their original dates. Full request evidence remains in the retained session reports.
+- [Miller’s Sport Center](https://www.millerssport.com/in-stock-inventory-c-62.html?invid=2007) challenged the detail requests. The 20 updated summaries retain previous detail dates where applicable.
+- [Huber’s Marine](https://www.hubersmarine.com/search/inventory/availability/In%20Stock) returned HTTP 403. Its 35 older ads remain inactive.
+- [Gordy’s Marine](https://www.gordysboats.com/wisconsin-all-boat-inventory/) redirected to a different host. Its 35 older ads remain inactive.
 
-Blocked or challenged endpoints are not retried as transient failures. Their prior ads remain available with the proper age/status. This refresh covers the twelve enabled sources; it is not an exhaustive new-source discovery search. [SOURCE_COVERAGE.md](SOURCE_COVERAGE.md) records these gaps and older disabled-source research separately.
+The scan covered all 12 enabled sources. See [source coverage](SOURCE_COVERAGE.md) for disabled sources and earlier research.
 
 ## Reviewed publication
 
-Snapshot generated **2026-12-08T19:19:44.007Z**, 31,992,762 formatted bytes, SHA-256 **ea44ea2da261020e77ad81bbcfeccbf56eb35a8040b6d9a111158cd5a4521571**. Observation range: 2026-09-08T01:17:51.923Z–2026-12-08T19:12:41.331Z. Exact release review: **1a6c1143713808676d7c7d08f998b059e9cfc950068872cda472607a1658e20c**. Application source fingerprint: **8fbb7611cb5b647d1eefda29714f7e242b146e1996cd958fb674b88fad688b48**. The initial catalog is 6,880,781 bytes at **8616d418bc7e610d9a92c12d090540958ffc248ddd510e06b5cf8267441bc135**; canonical and evidence files remain verified immutable objects.
+Snapshot generated **2026-12-11T22:30:43.559Z**, 32,956,974 formatted bytes, SHA-256 **533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080**. Observation range: 2026-09-08T01:17:51.923Z–2026-12-11T22:30:27.053Z. Exact release review: **e08de668c57a285e9d07e3dc428a47f78e9b60e27c5ad04027e51339795579cc**. Application source fingerprint: **8fbb7611cb5b647d1eefda29714f7e242b146e1996cd958fb674b88fad688b48**. The initial catalog is 6,928,024 bytes at **a87339afab4de743f15ee259feafaf4ef56a4dfb29c8108852136caefab0b4e7**; canonical and evidence files remain verified immutable objects.
 
-Release review found **0 blocking issues**. Partial coverage, older ads and 153 possible source-published contact ads were reviewed explicitly. Private workspace records, credentials, raw payloads, samples, manual location/review evidence and private routes are excluded. Dependency versions and source SBOM artifacts remain unchanged; the latest advisory audit retains its October 21 date, with no new vulnerability-scan claim.
+Release review found **0 blocking issues**. Partial coverage, older ads and 154 possible source-published contact ads were reviewed explicitly. Private workspace records, credentials, raw payloads, samples, manual location/review evidence and private routes are excluded. Dependency versions and source SBOM artifacts remain unchanged; the latest advisory audit retains its October 21 date, with no new vulnerability-scan claim.
 
-Private reports, backups, contact review, comparisons, browser checks and public provenance are retained under ignored **data/refresh-2026-12-08/** and **data/refresh-runs/sessions/7e5778ac-2b51-49aa-9fe1-27616d8d417b.json**. No recurring worker, OS service or notification destination was enabled.
+Private reports, backups, contact review, comparisons, browser checks and public provenance are retained under ignored **data/refresh-2026-12-11/** and **data/refresh-runs/sessions/d8d5bce6-8b99-4eae-953a-88109cdd318d.json**. No recurring worker, OS service or notification destination was enabled.
 
 ## Lake rules
 
