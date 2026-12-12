@@ -1,3 +1,4 @@
+import { canonicalMake } from "../lib/make-alias";
 import { createHash } from "node:crypto";
 import type { Listing } from "../lib/types";
 import { distanceMiles } from "../lib/search";
@@ -135,7 +136,9 @@ export function duplicateEvidence(
     reasons.push("Matching nonstandard identifier; verify its format");
   }
   const make =
-    !!a.make && normalizedIdentity(a.make) === normalizedIdentity(b.make);
+    !!a.make &&
+    normalizedIdentity(canonicalMake(a.make)) ===
+      normalizedIdentity(canonicalMake(b.make));
   const model =
     !!a.model && normalizedIdentity(a.model) === normalizedIdentity(b.model);
   const year = a.year != null && a.year === b.year;

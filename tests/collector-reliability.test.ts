@@ -321,6 +321,117 @@ it("distinguishes content changes from observation metadata", () => {
   );
 });
 
+it("preserves a newer price and sale when incremental work reuses an older summary, but accepts a fresh relisting", () => {
+  const earlier = "2026-12-11T10:00:00.000Z";
+  const later = "2026-12-11T11:00:00.000Z";
+  const newest = "2026-12-11T12:00:00.000Z";
+  const summary = boat({
+    price: 56960,
+    status: "active",
+    specs: { summaryCheckedAt: earlier, salePending: true },
+  });
+  const detail = boat({
+    price: 65460,
+    title: "Detailed Lund Pro V",
+    status: "sold",
+    specs: { availability: "Sold" },
+  });
+  const previous = mergeDetailObservation(summary, detail, earlier, later);
+  const retained = preserveEnrichedDetail(summary, previous, "incremental");
+  expect(retained).toMatchObject({
+    price: 65460,
+    title: "Detailed Lund Pro V",
+    status: "sold",
+    specs: {
+      priceObservedAt: later,
+      availabilityObservedAt: later,
+      availability: "Sold",
+    },
+  });
+  expect(retained.specs.salePending).toBeUndefined();
+  const reactivated = preserveEnrichedDetail(
+    { ...summary, specs: { summaryCheckedAt: newest } },
+    retained,
+    "incremental",
+  );
+  expect(reactivated).toMatchObject({
+    price: 56960,
+    status: "active",
+    specs: {
+      priceObservedAt: newest,
+      availabilityObservedAt: newest,
+      detailsCheckedAt: later,
+    },
+  });
+  expect(reactivated.specs.availability).toBeUndefined();
+  expect(reactivated.specs.salePending).toBeUndefined();
+});
+
+it("uses newer source seller and paired coordinates without leaking stale precision labels after a move", () => {
+  const earlier = "2026-12-11T10:00:00.000Z";
+  const later = "2026-12-11T11:00:00.000Z";
+  const newest = "2026-12-11T12:00:00.000Z";
+  const oldFields = {
+    city: "Chicago",
+    state: "IL",
+    lat: 41.8,
+    lng: -87.7,
+    sellerType: "dealer",
+  };
+  const currentFields = {
+    city: "Madison",
+    state: "WI",
+    lat: 43.0,
+    lng: -89.4,
+    sellerType: "owner",
+  };
+  const summary = boat({
+    ...oldFields,
+    specs: {
+      summaryCheckedAt: earlier,
+      locationPrecision: "Approximate city center",
+    },
+  });
+  const previous = boat({
+    ...currentFields,
+    specs: {
+      detailsCheckedAt: later,
+      locationPrecision: "Source pin",
+      postalCode: "53701",
+    },
+  });
+  const retained = preserveEnrichedDetail(summary, previous, "incremental");
+  expect(retained).toMatchObject({
+    ...currentFields,
+    specs: { locationPrecision: "Source pin", postalCode: "53701" },
+  });
+  const moved = preserveEnrichedDetail(
+    { ...summary, specs: { summaryCheckedAt: newest } },
+    retained,
+    "incremental",
+  );
+  expect(moved).toMatchObject(oldFields);
+  expect(moved.specs.locationPrecision).toBeUndefined();
+  expect(moved.specs.postalCode).toBeUndefined();
+  const partial = preserveEnrichedDetail(
+    summary,
+    {
+      ...previous,
+      city: oldFields.city,
+      state: oldFields.state,
+      lng: null,
+      sellerType: "  ",
+    },
+    "incremental",
+  );
+  expect(partial).toMatchObject({
+    lat: oldFields.lat,
+    lng: oldFields.lng,
+    sellerType: oldFields.sellerType,
+    specs: { locationPrecision: summary.specs.locationPrecision },
+  });
+});
+
 it("never replaces fresh summary prices or sold status with older cached details", () => {
   const older = "2026-09-01T10:00:00.000Z",
     newer = "2026-09-01T12:00:00.000Z";
@@ -739,4 +850,146 @@ it("enriches exactly the configured maximum length and excludes boats above it",
     mocks.upsert.mock.calls.find(([listing]) => listing.id === "one")?.[0]
       .horsepower,
   ).toBe(350);
+});
+
+it("pauses detail work after two access challenges while preserving all twenty accepted summaries", async () => {
+  const list = Array.from({ length: 20 }, (_, i) =>
+    boat({
+      id: String(i),
+      sourceListingId: String(i),
+      sourceUrl: detailUrl + i,
+    }),
+  );
+  await cache(inventoryUrl, "all-summary");
+  await Promise.all(
+    list.map((item) => cache(item.sourceUrl, "CAPTCHA Verify you are human")),
+  );
+  mocks.parse.mockImplementation((html) =>
+    html === "all-summary" ? list : [],
+  );
+  const first = await collect([{ ...source, detailPolicy: "rotating" }]);
+  expect(first.status).toBe("partial");
+  expect(first.metrics[0]).toMatchObject({
+    inventory: { accepted: true, count: 20 },
+    detailPagesAttempted: 2,
+    detailPagesFailed: 2,
+    detailPagesPaused: 18,
+    detailPause: { reason: "challenge" },
+  });
+  expect(
+    first.metrics[0].detailResults?.filter((x) => x.status === "paused"),
+  ).toHaveLength(18);
+  expect(mocks.upsert).toHaveBeenCalledTimes(20);
+  const next = await collect([source]);
+  expect(next.status).toBe("partial");
+  expect(next.metrics[0]).toMatchObject({
+    inventory: { accepted: true, count: 20 },
+    detailPagesAttempted: 0,
+    detailPagesBackoff: 2,
+    detailPagesPaused: 18,
+    detailPause: { reason: "challenge" },
+  });
+  expect(mocks.upsert).toHaveBeenCalledTimes(40);
+});
+
+it("accepts hull aliases for enrichment and preserves reported make and source identity", async () => {
+  await cache(inventoryUrl, "summary");
+  await cache(detailUrl, "detail");
+  mocks.parse.mockImplementation(() => [
+    boat({ make: "Phoenix Bass Boats", horsepower: 250 }),
+  ]);
+  const result = await collect([{ ...source, detailMakes: ["Phoenix"] }]);
+  expect(result.metrics[0].detailPagesSucceeded).toBe(1);
+  expect(mocks.upsert.mock.calls[0][0]).toMatchObject({
+    id: "one",
+    make: "Phoenix Bass Boats",
+    sourceListingId: "one",
+  });
+});
+
+it("rotates unchanged incremental details with original capture dates and keeps full mode available", async () => {
+  const previousAt = "2026-12-10T10:00:00.000Z";
+  const list = Array.from({ length: 10 }, (_, i) =>
+    boat({
+      id: String(i),
+      sourceListingId: String(i),
+      sourceUrl: detailUrl + i,
+      price: 42000,
+      length: 20,
+      horsepower: 200,
+    }),
+  );
+  await cache(inventoryUrl, "all-summary");
+  await Promise.all(list.map((item) => cache(item.sourceUrl, "detail")));
+  mocks.findListings.mockResolvedValue(
+    list.map((l) => ({
+      sourceListingId: l.sourceListingId,
+      status: "active",
+      data: { ...l, specs: { detailsCheckedAt: previousAt } },
+    })),
+  );
+  mocks.parse.mockImplementation((html, url) =>
+    html === "all-summary" ? list : list.filter((l) => l.sourceUrl === url),
+  );
+  const first = await collect([{ ...source, detailPolicy: "rotating" }], {
+    incremental: true,
+  });
+  expect(first.status).toBe("partial");
+  expect(first.metrics[0]).toMatchObject({
+    inventory: { accepted: true, count: 10 },
+    detailPagesSucceeded: 2,
+    detailPagesRetained: 8,
+  });
+  const retained = mocks.upsert.mock.calls.filter(
+    ([l]) => l.specs.retainedDetailObservedAt === previousAt,
+  );
+  expect(retained).toHaveLength(8);
+  expect(retained.every(([l]) => l.specs.detailsCheckedAt === previousAt)).toBe(
+    true,
+  );
+  const full = await collect([source]);
+  expect(full.status).toBe("success");
+  expect(full.metrics[0]).toMatchObject({
+    incremental: false,
+    detailPagesSucceeded: 10,
+    detailPagesRetained: 0,
+  });
+});
+
+it("keeps both sources visible while writes share a single writer", async () => {
+  const otherUrl = "https://other.example/inventory";
+  await Promise.all([cache(inventoryUrl, "summary"), cache(otherUrl, "other")]);
+  mocks.parse.mockImplementation((html) => [
+    boat({
+      id: html,
+      source: html === "other" ? "Other" : "Dealer",
+      sourceListingId: html,
+    }),
+  ]);
+  let running = 0,
+    peak = 0;
+  mocks.upsert.mockImplementation(async () => {
+    running++;
+    peak = Math.max(peak, running);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    running--;
+    return { isNew: true, updated: false };
+  });
+  const result = await collect([
+    { ...source, followDetails: false },
+    {
+      ...source,
+      id: "other",
+      name: "Other",
+      urls: [otherUrl],
+      followDetails: false,
+    },
+  ]);
+  expect(result.status).toBe("success");
+  expect(result.metrics.map((x) => x.sourceId)).toEqual(["dealer", "other"]);
+  expect(mocks.upsert).toHaveBeenCalledTimes(2);
+  expect(peak).toBe(1);
+  expect((await readCollectorProgress(result.runId))?.activeSources).toEqual(
+    [],
+  );
 });

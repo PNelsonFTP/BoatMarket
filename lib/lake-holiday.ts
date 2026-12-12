@@ -71,6 +71,7 @@ export const LAKE_HOLIDAY_FILTERS: Filters = {
   areas: [nearby],
   excludeUnknownLocation: true,
   ruleSet: LAKE_HOLIDAY_RULE,
+  screenConflicts: true,
   criteria: {
     status: { values: ["active"] },
     make: { values: [...FISHING_MAKES, ...SKI_MAKES], excludeUnknown: true },
@@ -151,6 +152,7 @@ export const LAKE_SEARCHES: SavedSearch[] = [
     filters: {
       ...LAKE_HOLIDAY_FILTERS,
       ruleSet: reviewRule,
+      screenConflicts: false,
     },
     cadence: "off",
     channels: ["in-app"],
@@ -189,4 +191,39 @@ export function lakeLengthStatus(boat: Listing) {
   if (boat.length == null) return "Length unknown · verify with seller";
   if (boat.length > 21) return "Outside the up-to-21-ft hulled-boat screen";
   return "Up to 21 ft as listed · confirm manufacturer specification and molded platform";
+}
+
+export function buyingFilters(
+  path: "fishing" | "ski",
+  bucket: "matches" | "review" | "over" = "matches",
+): Filters {
+  return {
+    ...LAKE_HOLIDAY_FILTERS,
+    buyingProfile: { path, bucket },
+    sort: "best-fit",
+    screenConflicts: false,
+    ruleSet: reviewRule,
+    criteria: {
+      status: { values: ["active"] },
+      make: {
+        values: path === "fishing" ? FISHING_MAKES : SKI_MAKES,
+        excludeUnknown: true,
+      },
+      horsepower: { min: 150 },
+      category: {
+        values:
+          path === "fishing"
+            ? [
+                "Bass",
+                "Deep-V / multi-species",
+                "Walleye",
+                "Aluminum fishing",
+                "Fiberglass fishing",
+                "Skiff",
+                "Paddle craft",
+              ]
+            : ["Ski / wake / surf"],
+      },
+    },
+  };
 }

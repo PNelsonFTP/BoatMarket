@@ -22,6 +22,7 @@ export type CollectorProgress = {
   ingestRunId: string | null;
   sourceIndex: number;
   sourceCount: number;
+  activeSources?: SourceProgress[];
   phase:
     "starting" | "inventory" | "details" | "quality" | "writing" | "complete";
   currentUrl: string | null;
@@ -31,6 +32,32 @@ export type CollectorProgress = {
   error: string | null;
   reportPath: string;
 };
+export type SourceProgress = Pick<
+  CollectorProgress,
+  | "sourceId"
+  | "source"
+  | "ingestRunId"
+  | "sourceIndex"
+  | "phase"
+  | "currentUrl"
+  | "wait"
+  | "lastSuccessfulCheckpointAt"
+  | "metrics"
+>;
+
+function boundedMetrics(metrics: SourceMetrics | null): SourceMetrics | null {
+  if (!metrics) return null;
+  const {
+    inventoryIds,
+    eligibleDetailUrls,
+    detailResults,
+    observations,
+    failures,
+    ...counters
+  } = metrics;
+  return { ...counters, failures: failures?.slice(-10) };
+}
+
 export const collectorProgressPath = (runId: string) => {
   if (!/^[a-zA-Z0-9-]{1,100}$/.test(runId))
     throw new Error("Invalid progress run ID");
@@ -102,17 +129,12 @@ export function createCollectorProgress(
     if (failure) throw failure;
     if (stopped) return;
     const bounded = { ...patch };
-    if (patch.metrics) {
-      const {
-        inventoryIds,
-        eligibleDetailUrls,
-        detailResults,
-        observations,
-        failures,
-        ...counters
-      } = patch.metrics;
-      bounded.metrics = { ...counters, failures: failures?.slice(-10) };
-    }
+    if (patch.metrics) bounded.metrics = boundedMetrics(patch.metrics);
+    if (patch.activeSources)
+      bounded.activeSources = patch.activeSources.map((source) => ({
+        ...source,
+        metrics: boundedMetrics(source.metrics),
+      }));
     Object.assign(value, bounded, { updatedAt: new Date(now()).toISOString() });
     dirty = true;
     if (force || now() - lastWrite >= intervalMs) {
@@ -137,6 +159,7 @@ export function createCollectorProgress(
       await checkpoint(
         {
           status,
+          activeSources: [],
           phase: "complete",
           currentUrl: null,
           wait: null,

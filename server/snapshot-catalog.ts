@@ -26,7 +26,11 @@ export type CatalogFile = {
   bytes: number;
   body: string;
 };
-function buildCatalog(canonicalBody: string, compactDefaults: boolean) {
+function buildCatalog(
+  canonicalBody: string,
+  version: 1 | 2,
+  compactDefaults = true,
+) {
   const snapshot = parseListingImport(JSON.parse(canonicalBody));
   for (const listing of snapshot.listings)
     if (
@@ -39,14 +43,22 @@ function buildCatalog(canonicalBody: string, compactDefaults: boolean) {
   const snapshotHash = hash(canonicalBody);
   const files: CatalogFile[] = [];
   const details = [];
-  const rich = snapshot.listings.filter(
-    (l) => l.fieldProvenance && Object.keys(l.fieldProvenance).length,
+  const rich = snapshot.listings.filter((l) =>
+    version === 2
+      ? l.fieldProvenance !== undefined || l.photos.length > 1
+      : l.fieldProvenance && Object.keys(l.fieldProvenance).length,
   );
   for (let offset = 0; offset < rich.length; offset += 50) {
     const listings = rich
       .slice(offset, offset + 50)
-      .map(({ id, fieldProvenance }) => ({ id, fieldProvenance }));
-    const body = JSON.stringify({ version: 1, snapshotHash, listings });
+      .map(({ id, fieldProvenance, photos }) => ({
+        id,
+        fieldProvenance,
+        ...(version === 2 && photos.length > 1
+          ? { extraPhotos: photos.slice(1) }
+          : {}),
+      }));
+    const body = JSON.stringify({ version, snapshotHash, listings });
     const sha256 = hash(body);
     const file = {
       path: `catalog-details/${sha256}.json`,
@@ -63,11 +75,17 @@ function buildCatalog(canonicalBody: string, compactDefaults: boolean) {
     });
   }
   const catalog = searchCatalogSchema.parse({
-    version: 1,
+    version,
     snapshotHash,
     ...(snapshot.generatedAt ? { generatedAt: snapshot.generatedAt } : {}),
-    listings: snapshot.listings.map(
-      ({ fieldProvenance: _, ...listing }) => listing,
+    listings: snapshot.listings.map(({ fieldProvenance: _, ...listing }) =>
+      version === 2 && listing.photos.length > 1
+        ? {
+            ...listing,
+            photos: listing.photos.slice(0, 1),
+            catalogPhotoCount: listing.photos.length,
+          }
+        : listing,
     ),
     details,
   });
@@ -78,6 +96,8 @@ function buildCatalog(canonicalBody: string, compactDefaults: boolean) {
       if (compactDefaults)
         for (const key of nullDefaultFields)
           if (wire[key] === null) delete wire[key];
+      if (version === 2 && listing.sourceListingId === listing.sourceUrl)
+        delete wire.sourceListingId;
       return wire;
     }),
   });
@@ -87,7 +107,7 @@ function buildCatalog(canonicalBody: string, compactDefaults: boolean) {
     );
   const sha256 = hash(body);
   const reference: CatalogReference = {
-    version: 1,
+    version,
     path: `catalogs/${sha256}.json`,
     sha256,
     snapshotHash,
@@ -101,7 +121,7 @@ function buildCatalog(canonicalBody: string, compactDefaults: boolean) {
   return { reference, catalog, files };
 }
 export function buildSearchCatalog(canonicalBody: string) {
-  return buildCatalog(canonicalBody, true);
+  return buildCatalog(canonicalBody, 2);
 }
 async function safeFile(directory: string, relative: string) {
   const root = resolve(directory);
@@ -176,14 +196,17 @@ export async function verifiedCatalogFiles(
 ) {
   if (reference == null) return [];
   const actual = catalogReferenceSchema.parse(reference);
-  let expected = buildSearchCatalog(canonicalBody);
-  if (JSON.stringify(actual) !== JSON.stringify(expected.reference)) {
+  let expected = buildCatalog(canonicalBody, actual.version);
+  if (
+    actual.version === 1 &&
+    JSON.stringify(actual) !== JSON.stringify(expected.reference)
+  ) {
     // Historical v1 releases/backups explicitly encoded the same null defaults.
     // Recompute those exact bytes too; never trust a merely self-consistent hash.
-    expected = buildCatalog(canonicalBody, false);
-    if (JSON.stringify(actual) !== JSON.stringify(expected.reference))
-      throw new Error("Catalog does not match the reviewed snapshot");
+    expected = buildCatalog(canonicalBody, 1, false);
   }
+  if (JSON.stringify(actual) !== JSON.stringify(expected.reference))
+    throw new Error("Catalog does not match the reviewed snapshot");
   for (const file of expected.files) {
     const path = await safeFile(publicDirectory, file.path);
     const info = await lstat(path);

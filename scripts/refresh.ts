@@ -20,12 +20,17 @@ try {
   const args = process.argv.slice(2);
   if (args.includes("--help")) {
     console.log(
-      "Usage: npm run refresh -- [--geocode] [--allow-partial] [--skip-busy] [--cache-hours=24] [--target=public/snapshot.json]\nReviewable sessions: --session=start [--source=ID ...] [--max-passes=5] [--max-source-attempts=3]; --session=status|continue|finalize --session-id=ID [--allow-partial for finalize].\nSessions back up and collect without changing the website until explicit finalization. Continuation is one bounded pass; denied/robots/429/challenged scans require manual review. Backoff is preserved. Never builds, commits or publishes. Exit: 0 success/review; 1 failure; 2 partial; 3 busy; 130 cancelled. --skip-busy only changes a busy exit to zero.",
+      "Usage: npm run refresh -- [--incremental] [--geocode] [--allow-partial] [--skip-busy] [--cache-hours=24] [--target=public/snapshot.json]\nReviewable sessions: --session=start [--source=ID ...] [--max-passes=5] [--max-source-attempts=3]; --session=status|continue|finalize --session-id=ID [--allow-partial for finalize].\nIncremental mode reads inventories, prioritizes new and changed details and rotates 20% of the remainder within source budgets. Retained details require partial review. Full scan is the default. Sessions back up and collect without changing the website until explicit finalization. Continuation is one bounded pass; denied/robots/429/challenged scans require manual review. Backoff is preserved. Never builds, commits or publishes. Exit: 0 success/review; 1 failure; 2 partial; 3 busy; 130 cancelled. --skip-busy only changes a busy exit to zero.",
     );
   } else {
     for (const arg of args)
       if (
-        !["--geocode", "--allow-partial", "--skip-busy"].includes(arg) &&
+        ![
+          "--incremental",
+          "--geocode",
+          "--allow-partial",
+          "--skip-busy",
+        ].includes(arg) &&
         !/^--(?:cache-hours|target|session|session-id|source|max-passes|max-source-attempts)=.+/.test(
           arg,
         )
@@ -44,6 +49,7 @@ try {
       ?.slice(13);
     const options = {
       signal: controller.signal,
+      incremental: args.includes("--incremental"),
       geocode: args.includes("--geocode"),
       allowPartial: args.includes("--allow-partial"),
       cacheMaxAgeHours: cache == null ? undefined : cacheAgeHours(cache),
@@ -60,10 +66,12 @@ try {
         );
       if (
         sessionAction !== "start" &&
-        args.some((arg) =>
-          /^--(?:source|max-passes|max-source-attempts|cache-hours|target)=/.test(
-            arg,
-          ),
+        args.some(
+          (arg) =>
+            arg === "--incremental" ||
+            /^--(?:source|max-passes|max-source-attempts|cache-hours|target)=/.test(
+              arg,
+            ),
         )
       )
         throw new Error(

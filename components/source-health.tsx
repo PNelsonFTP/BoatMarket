@@ -15,6 +15,7 @@ export function SourceHealth({
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
+  const [incremental, setIncremental] = useState(false);
   const [sessions, setSessions] = useState<Sessions>([]);
   const load = async () => {
     if (!connection) return;
@@ -40,6 +41,23 @@ export function SourceHealth({
       </p>
       {connection && (
         <>
+          <label>
+            <input
+              type="checkbox"
+              checked={incremental}
+              disabled={busy}
+              onChange={(e) => setIncremental(e.target.checked)}
+            />{" "}
+            Incremental reviewable session
+          </label>
+          {incremental && (
+            <p className="muted">
+              Checks inventory and prioritizes new or changed ads. Older details
+              rotate within source limits. Retained details require partial
+              coverage review before export. The separate snapshot refresh still
+              runs a full scan.
+            </p>
+          )}
           <div className="button-row">
             <button
               className="button primary"
@@ -57,7 +75,11 @@ export function SourceHealth({
                   const result = await api<{
                     sessionId: string;
                     message: string;
-                  }>(connection, "/admin/refresh-sessions", {});
+                  }>(
+                    connection,
+                    "/admin/refresh-sessions",
+                    incremental ? { incremental: true } : {},
+                  );
                   setMessage(`${result.message}. Session ${result.sessionId}.`);
                   await load();
                 } catch (error) {
@@ -112,6 +134,7 @@ export function SourceHealth({
               <p>
                 <strong>Session {session.sessionId}</strong> · {session.status}{" "}
                 · {session.collectionPasses}/{session.maxPasses} passes
+                {session.incremental ? " · incremental" : ""}
               </p>
               <ul>
                 {session.sources.map((source) => (
@@ -124,6 +147,12 @@ export function SourceHealth({
                     · details {source.details.succeeded}/
                     {source.details.eligible} complete,{" "}
                     {source.details.remaining} remain ·{" "}
+                    {source.details.retained
+                      ? source.details.retained + " retained · "
+                      : ""}
+                    {source.details.paused
+                      ? source.details.paused + " paused · "
+                      : ""}
                     {source.observations.fetched} fetched /{" "}
                     {source.observations.cacheOnly} cache-only distinct
                     observations
@@ -310,6 +339,19 @@ export function SourceHealth({
                           {s.metrics.detailPolicy} ·{" "}
                           {s.metrics.detailPagesDeferred || 0} planned later ·{" "}
                           {s.metrics.detailPagesBackoff || 0} retry backoff
+                          {s.metrics.detailPagesRetained
+                            ? " · " +
+                              s.metrics.detailPagesRetained +
+                              " retained"
+                            : ""}
+                          {s.metrics.detailPause
+                            ? " · " +
+                              s.metrics.detailPagesPaused +
+                              " paused until " +
+                              new Date(
+                                s.metrics.detailPause.until,
+                              ).toLocaleString()
+                            : ""}
                         </small>
                       )}
                       {s.metrics?.quality && (

@@ -1,7 +1,7 @@
 "use client";
 import { Bookmark, Search, Trash2, Bell } from "lucide-react";
 import type { Filters, Workspace, SavedSearch } from "@/lib/types";
-import { searchListings } from "@/lib/search";
+import { countGroups } from "@/lib/search";
 import type { Listing } from "@/lib/types";
 import {
   ALERT_EVENT_TYPES,
@@ -62,10 +62,16 @@ export function SavedSearches({
               </div>
               <h2>{s.name}</h2>
               <p>
-                {searchListings(listings, s.filters).length} matching boats ·{" "}
+                {countGroups(listings, s.filters)} matching boats ·{" "}
                 {s.filters.areas.length || "All"} search areas
               </p>
               <div className="saved-criteria">
+                {s.filters.buyingProfile && (
+                  <span>
+                    Buyer · {s.filters.buyingProfile.path} ·{" "}
+                    {s.filters.buyingProfile.bucket}
+                  </span>
+                )}
                 {Object.keys(s.filters.criteria)
                   .filter((k) => k !== "status")
                   .map((k) => (

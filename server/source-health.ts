@@ -74,12 +74,18 @@ export async function sourceHealth() {
       const matchingReportRun =
         latestRun && collection?.runs.some((run) => run.id === latestRun.id);
       const liveProgress =
-        progress.find(
-          (item) =>
-            item.status === "running" &&
-            item.ingestRunId === latestRun?.id &&
-            item.sourceId === s.id,
-        ) ?? null;
+        progress
+          .filter((item) => item.status === "running")
+          .flatMap(
+            (item) =>
+              item.activeSources?.map((source) => ({ ...item, ...source })) ?? [
+                item,
+              ],
+          )
+          .find(
+            (item) =>
+              item.ingestRunId === latestRun?.id && item.sourceId === s.id,
+          ) ?? null;
       return {
         ...s,
         latestRun,

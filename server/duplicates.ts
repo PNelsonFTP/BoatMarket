@@ -1,3 +1,4 @@
+import { canonicalMake } from "../lib/make-alias";
 import type { Listing as ListingRow, Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -219,12 +220,12 @@ export function rankDuplicateCandidates(
     if (hin) keys.push(`hin:${hin}`);
     if (l.make && l.model && l.year)
       keys.push(
-        `model:${normalizedIdentity(l.make)}:${normalizedIdentity(l.model)}:${l.year}`,
+        `model:${normalizedIdentity(canonicalMake(l.make))}:${normalizedIdentity(l.model)}:${l.year}`,
       );
     if (l.title.length >= 12) keys.push(`title:${normalizedIdentity(l.title)}`);
     if (l.make && l.city && l.state)
       keys.push(
-        `make-city:${normalizedIdentity(l.make)}:${normalizedIdentity(l.city)}:${l.state}`,
+        `make-city:${normalizedIdentity(canonicalMake(l.make))}:${normalizedIdentity(l.city)}:${l.state}`,
       );
     for (const contact of publishedContacts(l)) keys.push(`contact:${contact}`);
     keys.push(

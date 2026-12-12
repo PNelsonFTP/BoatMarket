@@ -51,7 +51,28 @@ export const sourceConfigSchema = z.object({
     .optional(),
 });
 export type SourceConfig = z.infer<typeof sourceConfigSchema>;
+/** Private card diagnostics. These never become inventory records. */
+export type CardObservation = {
+  page: string;
+  url: string | null;
+  title: string;
+  price: number | null;
+  locality: string;
+  outcome:
+    | "accepted"
+    | "invalid-card"
+    | "excluded"
+    | "unmatched-title"
+    | "price-mismatch"
+    | "ambiguous";
+};
+export type CardObserver = (card: CardObservation) => void;
 export interface Adapter {
   id: SourceConfig["adapter"];
-  parse(html: string, url: string, config: SourceConfig): Listing[];
+  parse(
+    html: string,
+    url: string,
+    config: SourceConfig,
+    onCard?: CardObserver,
+  ): Listing[];
 }

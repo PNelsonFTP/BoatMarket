@@ -1,4 +1,6 @@
 "use client";
+import { modelDimension, formatInches } from "@/lib/model-dimensions";
+import { screenWarning } from "@/lib/boat-screen";
 import { LAKE_RULES_URL, lakeLengthStatus } from "@/lib/lake-holiday";
 import { useState } from "react";
 import {
@@ -108,6 +110,9 @@ function DetailContent({
   evidenceStatus: string;
 }) {
   const [photo, setPhoto] = useState(0);
+  const reference = modelDimension(boat);
+  const warning = screenWarning(boat);
+  const [quote, setQuote] = useState("");
   const [note, setNote] = useState(workspace.notes[boat.id] || "");
   const [saved, setSaved] = useState(false);
   const [flag, setFlag] = useState("");
@@ -371,6 +376,23 @@ function DetailContent({
               </p>
             )}
             <p>{lakeLengthStatus(boat)}</p>
+            {warning &&
+              !boat.specs.lengthWarning &&
+              !boat.specs.powerWarning && (
+                <p className="error-text">{warning}</p>
+              )}
+            {reference && (
+              <p>
+                Model-year reference · {reference.year} {reference.make}{" "}
+                {reference.model} · {formatInches(reference.inches)} according
+                to{" "}
+                <a href={reference.url} target="_blank" rel="noreferrer">
+                  {reference.source} ↗
+                </a>
+                . Confirm the actual hull and platform. This reference does not
+                replace the advertised length.
+              </p>
+            )}
             {boat.specs.lengthWarning && (
               <p className="error-text">{String(boat.specs.lengthWarning)}</p>
             )}
@@ -475,6 +497,56 @@ function DetailContent({
         </section>
         <section className="detail-section">
           <h3>Your notes</h3>
+          <form
+            className="quote-entry"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const amount = Number(quote);
+              if (
+                !Number.isSafeInteger(amount) ||
+                amount < 1 ||
+                amount > 99999999
+              )
+                return;
+              const text = [
+                note,
+                `[Dealer quote · ${new Date().toISOString().slice(0, 10)} UTC] ${money(amount)}`,
+              ]
+                .filter(Boolean)
+                .join("\n");
+              if (text.length > 20000) return;
+              setNote(text);
+              onNote(boat.id, text);
+              setQuote("");
+              setSaved(true);
+            }}
+          >
+            <label className="field-label">
+              Dealer quote ($)
+              <input
+                value={quote}
+                type="number"
+                min="1"
+                max="99999999"
+                step="1"
+                placeholder="Amount"
+                required
+                onChange={(e) => setQuote(e.target.value)}
+              />
+            </label>
+            <button
+              type="submit"
+              className="button"
+              disabled={!quote || note.length > 19950}
+            >
+              Save dated quote
+            </button>
+            <small className="muted">
+              {note.length > 19950
+                ? "Shorten your note to add a quote."
+                : "Saves the quote and current notes privately. Listed prices and alerts stay unchanged."}
+            </small>
+          </form>
           {boat.sourceLinks.length > 1 && (
             <p className="small muted">
               This note belongs to the {boat.source} advertisement shown above.

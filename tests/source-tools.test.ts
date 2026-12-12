@@ -11,6 +11,7 @@ process.env.SOURCE_CONFIG = join(root, "sources.json");
 process.env.SOURCE_REVIEW_DIR = join(root, "reviews");
 process.env.EVIDENCE_ARCHIVE_DIR = join(root, "evidence");
 process.env.REFRESH_BACKUP_DIR = join(root, "backups");
+process.env.REFRESH_REPORT_DIR = join(root, "reports");
 const { db } = await import("../server/db");
 const {
   previewSourceParse,
@@ -65,6 +66,31 @@ beforeEach(async () => {
 afterAll(async () => {
   await db.$disconnect();
   rmSync(root, { recursive: true, force: true });
+});
+it("loads only the latest private coverage for the requested source", async () => {
+  const { readSourceCoverage } = await import("../server/source-coverage");
+  const { atomicJson, reportDirectory } =
+    await import("../server/refresh-report");
+  expect(await readSourceCoverage("dealer")).toBeNull();
+  const report = {
+    runId: "new",
+    sourceId: "dealer",
+    generatedAt: new Date().toISOString(),
+    status: "passed",
+    diagnostics: { sourceId: "dealer", cards: { queue: [] } },
+  };
+  const file = (name: string) =>
+    join(reportDirectory(), name + "-dealer-quality.json");
+  await atomicJson(file("old"), { ...report, runId: "old" });
+  await utimes(file("old"), 1, 1);
+  await atomicJson(file("new"), report);
+  await atomicJson(file("another"), { ...report, sourceId: "another-dealer" });
+  expect(await readSourceCoverage("dealer")).toMatchObject({
+    runId: "new",
+    coverage: report.diagnostics,
+  });
+  await atomicJson(file("new"), { ...report, diagnostics: undefined });
+  expect(await readSourceCoverage("dealer")).toBeNull();
 });
 it("previews exact field differences without writes and applies only an unchanged reviewed plan", async () => {
   const preview = await previewSourceParse(request());
@@ -150,4 +176,39 @@ it("preserves the actual cache observation time during permitted fixture capture
   );
   expect(provenance.provenance.observedAt).toBe(observedAt.toISOString());
   expect(await db.jobLock.count()).toBe(0);
+});
+
+it("requires a successful unchanged preview to enable a disabled profile without applying its records", async () => {
+  const { requireSourcePreviews } =
+    await import("../server/source-preview-gate");
+  const { readSources } = await import("../server/collector");
+  const config = (await readSources()).map((source) => ({
+    ...source,
+    id: "preview-only",
+    enabled: false,
+  }));
+  writeFileSync(process.env.SOURCE_CONFIG!, JSON.stringify(config));
+  const enabled = config.map((source) => ({ ...source, enabled: true }));
+  await expect(requireSourcePreviews(config, enabled)).rejects.toThrow(
+    "preview a permitted inventory",
+  );
+  const preview = await previewSourceParse({
+    ...request(),
+    sourceId: "preview-only",
+  });
+  expect(preview.impact.newAds).toBe(1);
+  expect(preview.coverage.unique.rows).toBe(1);
+  await expect(requireSourcePreviews(config, enabled)).resolves.toBeUndefined();
+  await expect(
+    requireSourcePreviews(config, [{ ...enabled[0], name: "Different" }]),
+  ).rejects.toThrow("preview");
+  expect(await db.listing.count()).toBe(0);
+  await previewSourceParse({
+    ...request(),
+    sourceId: "preview-only",
+    html: "<html></html>",
+  });
+  await expect(requireSourcePreviews(config, enabled)).rejects.toThrow(
+    "preview",
+  );
 });

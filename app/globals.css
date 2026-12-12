@@ -2361,3 +2361,36 @@ small {
     grid-template-columns: 1fr;
   }
 }
+
+.buyer-panel {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.buyer-panel p { margin: 10px 0 0; }
+.lake-presets button[aria-pressed="true"], .buyer-start {
+  color: var(--accent);
+  font-weight: 650;
+}
+.lake-presets button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.buyer-reason, .keyword-help {
+  color: var(--ink);
+  font-size: 12px;
+  display: block;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.buyer-reason { background: var(--accent-soft); padding: 5px 9px; border-radius: 6px; }
+.quote-entry {
+ display:flex; align-items:flex-end; flex-wrap:wrap; gap:8px; margin:12px 0;
+}
+.quote-entry .field-label { margin:0; max-width:100%; }
+.quote-entry small { flex-basis:100%; }

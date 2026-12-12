@@ -100,6 +100,16 @@ export function OperationStatus({
                     ` · last successful checkpoint ${new Date(job.progress.lastSuccessfulCheckpointAt).toLocaleTimeString()}`}
                 </p>
               )}
+              {job.progress?.activeSources
+                ?.filter((source) => source.sourceId !== job.progress?.sourceId)
+                .map((source) => (
+                  <p key={source.sourceId}>
+                    Also collecting {source.source} · {source.phase}
+                    {source.metrics &&
+                      ` · ${source.metrics.inventoryPagesSucceeded} inventory pages · ${source.metrics.detailPagesSucceeded}/${source.metrics.detailPagesEligible} details`}
+                    {source.wait && ` · ${source.wait.reason}`}
+                  </p>
+                ))}
               {job.progressState === "waiting" && (
                 <p>
                   Intentional wait: {job.progress?.wait?.reason} until{" "}

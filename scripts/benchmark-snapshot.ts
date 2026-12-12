@@ -1,9 +1,16 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
+import { deepStrictEqual } from "node:assert";
 import { parseListingImport } from "../lib/import-listings";
-import { searchCatalogSchema } from "../lib/snapshot-catalog";
+import {
+  createCatalogLoader,
+  listingPhotoCount,
+  searchCatalogSchema,
+} from "../lib/snapshot-catalog";
+import { growthListings } from "./snapshot-growth";
 import { FIELDS } from "../lib/catalog";
+import { LAKE_SEARCHES, buyingFilters } from "../lib/lake-holiday";
 import { fieldValue, searchListings } from "../lib/search";
 import { DEFAULT_FILTERS, type Filters, type Listing } from "../lib/types";
 import {
@@ -86,12 +93,30 @@ if (args.includes("--help")) {
       };
     }
     const signature = (records: Listing[], filter: Filters) =>
-      JSON.stringify(searchListings(records, filter, now), (key, value) =>
-        key === "fieldProvenance" ? undefined : value,
-      );
-    function scenario(listings: Listing[], body: string) {
+      searchListings(records, filter, now).map((b) => ({
+        id: b.id,
+        links: b.sourceLinks,
+        grouping: b.grouping,
+        distance: b.distance,
+        firstPhoto: b.photos[0],
+        photoCount: listingPhotoCount(b),
+      }));
+    async function scenario(listings: Listing[], body: string) {
       const built = buildSearchCatalog(body),
         catalogBody = built.files[0].body;
+      const decoded = searchCatalogSchema.parse(JSON.parse(catalogBody));
+      const files = new Map(built.files.map((f) => ["/" + f.path, f.body]));
+      const loader = createCatalogLoader(
+        decoded,
+        (path) => path,
+        async (path) => new Response(files.get(String(path))),
+      );
+      const complete = await loader.load(listings.map((l) => l.id));
+      deepStrictEqual(
+        decoded.listings.map((l) => complete.get(l.id) ?? l),
+        listings,
+        "Hydration changed canonical fields",
+      );
       for (let i = 0; i < listings.length; i++)
         for (const field of FIELDS)
           if (
@@ -99,23 +124,27 @@ if (args.includes("--help")) {
               fieldValue(listings[i], field.key, DEFAULT_FILTERS, now),
             ) !==
             JSON.stringify(
-              fieldValue(
-                built.catalog.listings[i],
-                field.key,
-                DEFAULT_FILTERS,
-                now,
-              ),
+              fieldValue(decoded.listings[i], field.key, DEFAULT_FILTERS, now),
             )
           )
             throw new Error(
               `Search field mismatch: ${listings[i].id}/${field.key}`,
             );
-      for (const filter of filters)
-        if (
-          signature(listings, filter) !==
-          signature(built.catalog.listings, filter)
-        )
-          throw new Error("Search/filter/group result mismatch");
+      const parityCases = [
+        ...filters,
+        ...LAKE_SEARCHES.map((s) => s.filters),
+        ...(["fishing", "ski"] as const).flatMap((path) =>
+          (["matches", "review", "over"] as const).map((bucket) =>
+            buyingFilters(path, bucket),
+          ),
+        ),
+      ];
+      for (const filter of parityCases)
+        deepStrictEqual(
+          signature(listings, filter),
+          signature(decoded.listings, filter),
+          "Search/filter/group result mismatch",
+        );
       const bytes = Buffer.byteLength(body),
         compactBytes = Buffer.byteLength(JSON.stringify(JSON.parse(body)));
       return {
@@ -148,28 +177,22 @@ if (args.includes("--help")) {
             searchCatalogSchema.parse(JSON.parse(catalogBody)),
           ),
           filters: measure(() =>
-            filters.forEach((f) =>
-              searchListings(built.catalog.listings, f, now),
-            ),
+            filters.forEach((f) => searchListings(decoded.listings, f, now)),
           ),
         },
         fieldAndFilterEquivalence: "passed",
+        equivalentSearchCases: parityCases.length,
+        hydrationEquivalence: "passed",
       };
     }
-    const current = scenario(canonical.listings, canonicalBody);
+    const current = await scenario(canonical.listings, canonicalBody);
     if (current.initialReductionFromCompactPercent < 50)
       throw new Error(
         "Current snapshot misses the 50% initial-payload reduction budget",
       );
     const count = Math.ceil(canonical.listings.length * 1.25);
-    const larger = Array.from({ length: count }, (_, i) => ({
-      ...canonical.listings[i % canonical.listings.length],
-      id: `growth-${i}`,
-      sourceListingId: `growth-${i}`,
-      groupId: null,
-      vesselId: null,
-    }));
-    const growth = scenario(
+    const larger = growthListings(canonical.listings, count);
+    const growth = await scenario(
       larger,
       JSON.stringify({
         version: 1,
@@ -177,13 +200,18 @@ if (args.includes("--help")) {
         listings: larger,
       }),
     );
-    const ceilingRecords = Array.from({ length: 10000 }, (_, i) => ({
-      ...canonical.listings[i % canonical.listings.length],
-      id: `ceiling-${i}`,
-      sourceListingId: `ceiling-${i}`,
-      groupId: null,
-      vesselId: null,
-    }));
+    const growthBytesBySample: Record<string, number> = {
+      even: growth.initialCatalogBytes,
+    };
+    for (const sample of ["first", "last", "active"] as const) {
+      growthBytesBySample[sample] = buildSearchCatalog(
+        JSON.stringify({
+          generatedAt: canonical.generatedAt,
+          listings: growthListings(canonical.listings, count, sample),
+        }),
+      ).files[0].bytes;
+    }
+    const ceilingRecords = growthListings(canonical.listings, 10000);
     let ceilingOutcome = "fits publication budget";
     try {
       buildSearchCatalog(
@@ -211,6 +239,7 @@ if (args.includes("--help")) {
       catalogBudgetBytes: SEARCH_CATALOG_MAX_BYTES,
       current,
       growth,
+      growthBytesBySample,
       tenThousandRecords: ceilingOutcome,
       processMaximumRssBytes: process.resourceUsage().maxRSS * 1024,
       limitations:

@@ -385,12 +385,15 @@
     "name": "Gordy’s Marine",
     "adapter": "dealer",
     "enabled": true,
-    "urls": ["https://www.gordysboats.com/wisconsin-all-boat-inventory/"],
-    "area": "Fox Lake IL, Fontana and Lake Country WI",
+    "urls": ["https://gordysboats.com/boats/"],
+    "area": "Fox Lake IL and Fontana WI. Published dealer summaries with branch locations.",
     "autoPaginate": true,
     "detailPolicy": "summary-only",
     "quality": {
       "minRecords": 1,
+      "minPriceCoverage": 0.5,
+      "minLocationCoverage": 0.95,
+      "minIdentityCoverage": 0.8,
       "maxRecordDropFraction": 0.5,
       "maxFieldCoverageDrop": 0.5
     }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-10-22T01:23:31.412Z",
-  "chicagoDate": "2026-10-21",
+  "generatedAt": "2026-12-12T18:38:03.759Z",
+  "chicagoDate": "2026-12-12",
   "timezone": "America/Chicago",
   "nodeVersion": "v26.7.0",
   "npmVersion": "11.19.0",
@@ -66,39 +66,39 @@
   "artifacts": [
     {
       "file": "sbom/package-lock-inventory.json",
-      "sha256": "751ba45938dc9f8f3b9a5862d701469b324e6e4f02735775450263c4d3e53485"
+      "sha256": "ea00a196105b001d11a42f10281a248dab9879956481c71cc2d3f7bcb358cccf"
     },
     {
       "file": "sbom/full-sbom-generation-limitation.json",
-      "sha256": "aa4df4aff6a4e9b70010a0e3718d58f13a613d0c5f38b46b6d8816b80ffb607f"
+      "sha256": "323d4faafc7ba78a904cc810a5447c6b48f809b7a58bfc9960c322eb4f6ae69f"
     },
     {
       "file": "sbom/boatscout-full-required.cdx.json",
-      "sha256": "421d62e0769151a35e133ae0410eb569b519443d1551539c7c6bf218b19de768"
+      "sha256": "fdf7ef3877ebf95abc0f9280361b31067661e5d008e8a0ac7f0c245c4fb74120"
     },
     {
       "file": "sbom/boatscout-production.cdx.json",
-      "sha256": "c8a2c650b1a6490e889b434b60eb02e7102480f36c2abd579c179bb714f4735a"
+      "sha256": "3e91260d293df7bb9eb21a3d9e3d06ae06e07b8585cb4d0eb8f5ba4dbc35f13d"
     },
     {
       "file": "sbom/boatscout-all-platforms.cdx.json",
-      "sha256": "f130cd4b0dd6d9db34c2b95b3bd5d384bb28eeab6cacce5e91810937a6cc600e"
+      "sha256": "1427c225061cb040ce770e541d1de301908284c9f97d3f9c4d0ccc6e7ee24641"
     },
     {
       "file": "sbom/enriched-dependency-evidence.json",
-      "sha256": "ada6bc652249ef442fc5f3341576f4329652748520f8a4c86390fafed9dd6e2f"
+      "sha256": "e749ad7791f45da25ee0fa4c3dc89de8e6871bd4846f8af1f63487752b2faca1"
     },
     {
       "file": "sbom/bundled-package-evidence.json",
       "sha256": "572d0a555791d2feae444971ebeabf5ec4c5cc4d30f37ac33efa44f044066273"
     },
     {
-      "file": "sbom/npm-audit-full-2026-10-22T01-23-31Z.json",
-      "sha256": "6d59865accb864958dd73d4b0e542fba42bfdba1d07a7ee6fd314a726a9b65ba"
+      "file": "sbom/npm-audit-full-2026-12-12T18-38-03Z.json",
+      "sha256": "bd7a102e39097e4737b163262aa479e6b8a1afa39d90e20eab8ebf8be85a628e"
     },
     {
-      "file": "sbom/npm-audit-production-2026-10-22T01-23-31Z.json",
-      "sha256": "b2e562d4278192d4c1e5daad0fec8e3d48b2201872f0d1c96994c8b91145b746"
+      "file": "sbom/npm-audit-production-2026-12-12T18-38-03Z.json",
+      "sha256": "6b998221478650d375991f9c99a2189639a95cab958cd7e5c198b90624b80c19"
     }
   ],
   "validation": [

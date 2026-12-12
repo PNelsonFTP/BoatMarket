@@ -49,6 +49,8 @@ export const CATEGORIES = [
   "Jet boat",
   "Cruiser",
   "Sailboat",
+  "Paddle craft",
+  "Skiff",
   "PWC",
   "Other",
 ];

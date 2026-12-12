@@ -1,3 +1,4 @@
+import { canonicalMake } from "../../lib/make-alias";
 import { createHash } from "node:crypto";
 import { listingSchema, type Listing } from "../../lib/types";
 export function parseNumber(value: unknown): number | null {
@@ -17,11 +18,14 @@ export function parseLengthFeet(value: unknown): number | null {
   if (/\b(?:meters?|metres?)\b|\d\s*m\b/.test(text))
     return Number((n * 3.280839895).toFixed(3));
   const feetAndInches = text.match(
-    /(\d+(?:\.\d+)?)\s*(?:ft|feet|')\s*(\d+(?:\.\d+)?)\s*(?:in|inches|")/,
+    /(\d+(?:\.\d+)?)\s*(?:ft|feet|foot|')\s*(\d+(?:\.\d+)?)\s*(?:in|inches|")/,
   );
   if (feetAndInches)
-    return Number(feetAndInches[1]) + Number(feetAndInches[2]) / 12;
-  if (/\b(?:in|inches)\b|"/.test(text) && !/(?:ft|feet|')/.test(text))
+    return Number(feetAndInches[2]) >= 12
+      ? null
+      : Number(feetAndInches[1]) + Number(feetAndInches[2]) / 12;
+  if (/\d\s*(?:feet|ft|foot|'|-)\s*\d/i.test(text)) return null;
+  if (/\b(?:in|inches)\b|"/.test(text) && !/(?:ft|feet|foot|')/.test(text))
     return n / 12;
   return n;
 }
@@ -83,7 +87,8 @@ const cleanMake = (value: unknown) =>
   )
     ? value.trim()
     : null;
-const makeKey = (value: string) => value.toLowerCase().replace(/[\s-]/g, "");
+const makeKey = (value: string) =>
+  canonicalMake(value).toLowerCase().replace(/[\s-]/g, "");
 function titleMakes(title: string) {
   const matches = [...makes]
     .sort((a, b) => b.length - a.length)
@@ -111,7 +116,9 @@ function inferMake(
   const structured = supplied
     ? makes.find((make) => makeKey(make) === makeKey(supplied)) || supplied
     : null;
-  const titleCandidates = titleMakes(title);
+  const titleCandidates = titleMakes(
+    title.replace(/\bmaster[ -]+craft\b/gi, "MasterCraft"),
+  );
   const nonMotorHulls = titleCandidates.filter(
     (item) => item.make !== "Yamaha",
   );
@@ -178,7 +185,9 @@ function inferMake(
   const credibleStructured =
     structured && !suppliedMotorOnly ? structured : null;
   const make =
-    credibleStructured || (candidates.length === 1 ? candidates[0] : null);
+    canonicalMake(
+      credibleStructured || (candidates.length === 1 ? candidates[0] : null),
+    ) || null;
   const conflict = !!(
     (credibleStructured &&
       candidates.some(
@@ -222,7 +231,12 @@ export function normalizeListing(
     .update(`${source}|${raw.sourceListingId || sourceUrl}`)
     .digest("hex")
     .slice(0, 24);
-  const price = parseNumber(raw.price);
+  const price =
+    /(?:\/(?:mo|month)|per month|monthly|call for|request (?:a )?quote)/i.test(
+      String(raw.price),
+    )
+      ? null
+      : parseNumber(raw.price);
   const photos = Array.isArray(raw.photos)
     ? raw.photos
     : raw.image
@@ -292,9 +306,19 @@ export function normalizeListing(
     lastSeenAt: now,
     specs: {
       ...suppliedSpecs,
+      ...(raw.length &&
+      parseLengthFeet(raw.length) == null &&
+      /\d/.test(String(raw.length))
+        ? {
+            lengthWarning:
+              "Ambiguous length units. Verify the full manufacturer measurement.",
+          }
+        : {}),
       // Undated parser evidence: the collector/reparse boundary records the real
       // capture timestamp through recordFieldProvenance, never parse-time now.
-      ...(inference.structured ? { makeReported: inference.structured } : {}),
+      ...(inference.structured
+        ? { makeReported: cleanMake(raw.make) || inference.structured }
+        : {}),
       ...(inference.candidates.length
         ? { makeTitleCandidates: inference.candidates.join(" | ") }
         : {}),

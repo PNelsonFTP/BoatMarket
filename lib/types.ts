@@ -141,6 +141,14 @@ export const ruleSchema = z.object({
 export type RuleSet = z.infer<typeof ruleSchema>;
 export const filtersSchema = z.object({
   q: z.string().max(300).default(""),
+  explicitSort: z.boolean().optional(),
+  screenConflicts: z.boolean().optional(),
+  buyingProfile: z
+    .object({
+      path: z.enum(["fishing", "ski"]),
+      bucket: z.enum(["matches", "review", "over"]),
+    })
+    .optional(),
   criteria: z
     .record(criterionSchema)
     .default({})
@@ -166,6 +174,8 @@ export const filtersSchema = z.object({
   sort: z
     .enum([
       "newest",
+      "relevance",
+      "best-fit",
       "price-asc",
       "price-desc",
       "distance",

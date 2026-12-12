@@ -603,3 +603,70 @@ it("preserves the original scope when the same explicit session identity is star
     await readFile(join(directory, "sessions/same-session.json"), "utf8"),
   ).toBe(original);
 });
+
+it("persists incremental intent without counting retained details as fresh or retrying them", async () => {
+  const refresh = vi.fn<typeof runRefresh>(async (options = {}) =>
+    report(options, [
+      metric({
+        incremental: true,
+        detailPagesRetained: 1,
+        detailResults: [
+          { url: first, status: "succeeded", observedAt: captured },
+          { url: second, status: "retained" },
+        ],
+      }),
+    ]),
+  );
+  const dependencies = { refresh, readSources: async () => [source] };
+  const started = await startRefreshSession(
+    { incremental: true },
+    dependencies,
+  );
+  expect(refresh.mock.calls[0][0]?.incremental).toBe(true);
+  expect(started).toMatchObject({
+    incremental: true,
+    status: "partial",
+    canContinue: false,
+    readyForCompleteExport: false,
+  });
+  expect(started.sources[0].details).toMatchObject({
+    eligible: 2,
+    remaining: 1,
+    retained: 1,
+    succeeded: 1,
+    retryableNow: 0,
+  });
+  expect(
+    (await readRefreshSession(started.sessionId)).options.incremental,
+  ).toBe(true);
+  await continueRefreshSession(started.sessionId, {}, dependencies);
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it("does not continue any detail work for a paused source, including transient failures", async () => {
+  const refresh = vi.fn<typeof runRefresh>(async (options = {}) =>
+    report(options, [
+      metric({
+        detailPause: { reason: "challenge", until: "2026-12-10T00:00:00Z" },
+        detailResults: [
+          { url: first, status: "failed", reason: "transient-network" },
+          { url: second, status: "paused", reason: "challenge" },
+        ],
+      }),
+    ]),
+  );
+  const preview = await startRefreshSession(
+    {},
+    { refresh, readSources: async () => [source] },
+  );
+  expect(preview.canContinue).toBe(false);
+  expect(preview.sources[0].excludedReasons).toContain("challenge");
+  expect(preview.sources[0].details).toMatchObject({
+    remaining: 2,
+    paused: 1,
+    failed: 1,
+    deferred: 0,
+    backoff: 0,
+    retryableNow: 0,
+  });
+});

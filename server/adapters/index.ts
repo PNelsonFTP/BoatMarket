@@ -3,6 +3,7 @@ import type { Adapter, SourceConfig } from "./types";
 import type { Listing } from "../../lib/types";
 import { normalizeListing } from "./normalize";
 import { regionalListings } from "./regional";
+import { canonicalGordys } from "./gordys";
 import { additionalListings } from "./additional";
 const isProduct = (value: unknown) =>
   [value]
@@ -154,8 +155,8 @@ export function selectorListings(
 }
 const craigslist: Adapter = {
   id: "craigslist",
-  parse(html, url, c) {
-    const expanded = craigslistExpanded(html, url, c);
+  parse(html, url, c, onCard) {
+    const expanded = craigslistExpanded(html, url, c, onCard);
     if (expanded !== null) return expanded;
     const structured = structuredListings(html, url, c);
     if (structured.length) return structured;
@@ -190,6 +191,7 @@ export const adapters: Record<SourceConfig["adapter"], Adapter> =
           const host = new URL(url).hostname;
           const additional = additionalListings(html, url, c);
           if (additional !== null) return additional;
+          if (host === "gordysboats.com") return canonicalGordys(html, url, c);
           if (host === "www.gordysboats.com") return gordys(html, url, c);
           if (host === "bassboatcentral.com")
             return bassBoatCentral(html, url, c);

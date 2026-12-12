@@ -3,9 +3,10 @@ import { listingSchema, type Listing } from "./types";
 import { measureWork } from "./performance";
 
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);
+const catalogVersion = z.union([z.literal(1), z.literal(2)]);
 export const catalogReferenceSchema = z
   .object({
-    version: z.literal(1),
+    version: catalogVersion,
     path: z.string().regex(/^catalogs\/[a-f0-9]{64}\.json$/),
     sha256: digestSchema,
     snapshotHash: digestSchema,
@@ -32,18 +33,67 @@ export const catalogDetailReferenceSchema = z
     (v) => v.path === `catalog-details/${v.sha256}.json`,
     "Detail path/hash mismatch",
   );
-export const searchCatalogSchema = z
-  .object({
-    version: z.literal(1),
-    snapshotHash: digestSchema,
-    generatedAt: z.string().datetime().optional(),
-    listings: z
-      .array(listingSchema.omit({ fieldProvenance: true }))
-      .min(1)
-      .max(10000),
-    details: z.array(catalogDetailReferenceSchema).max(10000),
+// Only the trusted catalog reader can set this marker. It survives the
+// shallow copies used by grouping and is removed on hydration.
+type Preview = Listing & { catalogPhotoCount?: number };
+export function listingPhotoCount(listing: Preview) {
+  return listing.catalogPhotoCount ?? listing.photos.length;
+}
+
+const catalogListing = listingSchema
+  .omit({
+    fieldProvenance: true,
+    rawPayload: true,
+    sourceLocation: true,
+    locationOverride: true,
+    routeEstimate: true,
   })
-  .strict()
+  .strict();
+const previewListing = catalogListing
+  .extend({
+    sourceListingId: listingSchema.shape.sourceListingId.optional(),
+    catalogPhotoCount: z.number().int().min(2).max(100).optional(),
+  })
+  .transform((row, ctx) => {
+    if (
+      row.sourceListingId === undefined &&
+      !listingSchema.shape.sourceListingId.safeParse(row.sourceUrl).success
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        fatal: true,
+        message: "Source URL exceeds listing ID limit",
+      });
+      return z.NEVER;
+    }
+    return Object.assign(row, {
+      sourceListingId: row.sourceListingId ?? row.sourceUrl,
+    });
+  });
+const catalogBase = z.object({
+  snapshotHash: digestSchema,
+  generatedAt: z.string().datetime().optional(),
+});
+const catalogChunks = z.array(catalogDetailReferenceSchema).max(10000);
+export const searchCatalogSchema = z
+  .discriminatedUnion("version", [
+    z
+      .object({
+        version: z.literal(1),
+        ...catalogBase.shape,
+        listings: z.array(catalogListing).min(1).max(10000),
+        details: catalogChunks,
+      })
+      .strict(),
+    z
+      .object({
+        version: z.literal(2),
+        ...catalogBase.shape,
+        listings: z.array(previewListing).min(1).max(10000),
+        details: catalogChunks,
+      })
+      .strict(),
+  ])
   .superRefine((catalog, context) => {
     const ids = new Set(catalog.listings.map((l) => l.id));
     if (ids.size !== catalog.listings.length)
@@ -66,14 +116,47 @@ export const searchCatalogSchema = z
         seen.add(id);
       }
     }
+    if (catalog.version === 2) {
+      const identities = new Set<string>();
+      for (const listing of catalog.listings) {
+        const key = JSON.stringify([listing.source, listing.sourceListingId]);
+        if (identities.has(key))
+          context.addIssue({
+            code: "custom",
+            message: "Duplicate catalog source identity",
+          });
+        identities.add(key);
+        if (
+          listing.photos.length > 1 ||
+          (listing.catalogPhotoCount !== undefined &&
+            (listing.photos.length !== 1 || !seen.has(listing.id)))
+        ) {
+          context.addIssue({
+            code: "custom",
+            message: "Invalid preview photo count or missing detail membership",
+          });
+        }
+      }
+    }
   });
 export type SearchCatalog = z.infer<typeof searchCatalogSchema>;
 export const catalogDetailsSchema = z
   .object({
-    version: z.literal(1),
+    version: catalogVersion,
     snapshotHash: digestSchema,
     listings: z
-      .array(listingSchema.pick({ id: true, fieldProvenance: true }))
+      .array(
+        listingSchema
+          .pick({ id: true, fieldProvenance: true })
+          .extend({
+            extraPhotos: listingSchema.shape.photos
+              .removeDefault()
+              .min(1)
+              .max(99)
+              .optional(),
+          })
+          .strict(),
+      )
       .min(1)
       .max(50),
   })
@@ -192,10 +275,10 @@ export function createCatalogLoader(
       chunk.ids.map((id) => [id, chunk] as const),
     ),
   );
-  const pending = new Map<
-    string,
-    Promise<Map<string, Listing["fieldProvenance"]>>
-  >();
+  const byId = new Map<string, Preview>(
+    catalog.listings.map((row) => [row.id, row]),
+  );
+  const pending = new Map<string, Promise<Map<string, Listing>>>();
   let active = 0;
   const waiting: Array<() => void> = [];
   async function bounded<T>(work: () => Promise<T>): Promise<T> {
@@ -219,7 +302,7 @@ export function createCatalogLoader(
         }),
       ).values(),
     ];
-    const output = new Map<string, Listing["fieldProvenance"]>();
+    const output = new Map<string, Listing>();
     // The limit belongs to this generation, including overlapping dialogs and exports.
     await Promise.all(
       selected.map(async (chunk) => {
@@ -234,6 +317,7 @@ export function createCatalogLoader(
               ),
             );
             if (
+              details.version !== catalog.version ||
               details.snapshotHash !== catalog.snapshotHash ||
               new Set(details.listings.map((l) => l.id)).size !==
                 details.listings.length ||
@@ -244,7 +328,21 @@ export function createCatalogLoader(
                 "Snapshot detail generation or membership mismatch",
               );
             return new Map(
-              details.listings.map((l) => [l.id, l.fieldProvenance]),
+              details.listings.map(({ id, fieldProvenance, extraPhotos }) => {
+                const { catalogPhotoCount, ...listing } = byId.get(id)!;
+                if (extraPhotos)
+                  listing.photos = [...listing.photos, ...extraPhotos];
+                if (
+                  (extraPhotos && !catalogPhotoCount) ||
+                  (catalogPhotoCount !== undefined &&
+                    listing.photos.length !== catalogPhotoCount)
+                )
+                  throw new Error(
+                    "Snapshot gallery size does not match its preview",
+                  );
+                if (fieldProvenance) listing.fieldProvenance = fieldProvenance;
+                return [id, listing] as const;
+              }),
             );
           });
           pending.set(chunk.path, request);

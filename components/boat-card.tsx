@@ -10,12 +10,15 @@ import {
 } from "lucide-react";
 import type { BoatResult } from "@/lib/types";
 import { money, asset } from "@/lib/utils";
+import { modelDimension, formatInches } from "@/lib/model-dimensions";
+import { buyingStatus, screenWarning } from "@/lib/boat-screen";
 import { priceDrop } from "@/lib/search";
 export function BoatCard({
   boat,
   onOpen,
   onFavorite,
   onCompare,
+  buying = false,
   favorite = false,
   compared = false,
 }: {
@@ -23,10 +26,13 @@ export function BoatCard({
   onOpen: () => void;
   onFavorite: () => void;
   onCompare: () => void;
+  buying?: boolean;
   favorite?: boolean;
   compared?: boolean;
 }) {
   const drop = priceDrop(boat);
+  const reference = boat.length == null ? modelDimension(boat) : undefined;
+  const info = buying ? buyingStatus(boat).reason : screenWarning(boat);
   return (
     <article className="boat-card">
       <div className="boat-photo">
@@ -112,6 +118,12 @@ export function BoatCard({
           </span>
           <span>{boat.propulsion || "Unknown"}</span>
         </div>
+        {reference && (
+          <small>
+            Model reference · {formatInches(reference.inches)} · verify
+          </small>
+        )}
+        {info && <div className="buyer-reason">{info}</div>}
         <div className="card-location">
           <MapPin size={14} />
           {[boat.city, boat.state].filter(Boolean).join(", ") ||

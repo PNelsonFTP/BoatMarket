@@ -35,6 +35,7 @@ export type RefreshOptions = {
   sources?: SourceConfig[];
   signal?: AbortSignal;
   cacheMaxAgeHours?: number;
+  incremental?: boolean;
   geocode?: boolean;
   allowPartial?: boolean;
   target?: string;
@@ -536,6 +537,7 @@ export async function runRefresh(
       {
         signal: lease.signal,
         cacheMaxAgeHours: options.cacheMaxAgeHours,
+        incremental: options.incremental,
         runId,
         sessionId: options.sessionId,
         detailUrlsBySource: options.detailUrlsBySource,

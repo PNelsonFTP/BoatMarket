@@ -25,6 +25,12 @@ export type SourceMetrics = {
   detailPolicy?: "complete" | "rotating" | "summary-only";
   detailPagesDeferred?: number;
   detailPagesBackoff?: number;
+  incremental?: boolean;
+  detailPagesRetained?: number;
+  detailPagesPaused?: number;
+  detailPause?: { reason: FailureReason; until: string };
+  robotsChecks?: number;
+  robotsCacheHits?: number;
   quality?: {
     status: "passed" | "failed";
     issues: string[];
@@ -46,7 +52,14 @@ export type SourceMetrics = {
   eligibleDetailUrls?: string[];
   detailResults?: {
     url: string;
-    status: "succeeded" | "failed" | "deferred" | "backoff" | "not-requested";
+    status:
+      | "succeeded"
+      | "failed"
+      | "deferred"
+      | "backoff"
+      | "not-requested"
+      | "retained"
+      | "paused";
     reason?: FailureReason;
     observedAt?: string;
     attemptedAt?: string;

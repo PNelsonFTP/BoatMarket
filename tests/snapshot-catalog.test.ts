@@ -12,8 +12,9 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { makeSeed } from "../lib/seed";
+import { growthListings } from "../scripts/snapshot-growth";
 import { FIELDS } from "../lib/catalog";
-import { DEFAULT_FILTERS, type Listing } from "../lib/types";
+import { DEFAULT_FILTERS, type Listing, listingSchema } from "../lib/types";
 import { fieldValue, searchListings } from "../lib/search";
 import {
   buildSearchCatalog,
@@ -23,6 +24,7 @@ import {
 import {
   createCatalogLoader,
   fetchVerifiedJson,
+  listingPhotoCount,
   searchCatalogSchema,
 } from "../lib/snapshot-catalog";
 const at = "2026-10-19T12:00:00.000Z";
@@ -131,36 +133,175 @@ it("hydrates only requested immutable chunks, deduplicates requests, and reconst
   expect(fetcher).toHaveBeenCalledTimes(1);
   const all = await loader.load(input.map((l) => l.id));
   expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(built.catalog.listings.map((l) => all.get(l.id))).toEqual(input);
+});
+it("keeps first images and searchable counts while restoring IDs and complete galleries", async () => {
+  const row = sample();
+  const photos = [
+    "/photos/fishing.jpg",
+    "https://example.com/second.jpg",
+    "/photos/cruiser.jpg",
+  ];
+  const input = [
+    {
+      ...row,
+      sourceListingId: row.sourceUrl,
+      photos,
+      fieldProvenance: undefined,
+    },
+    { ...sample(1), photos: [] },
+    { ...sample(2), photos: photos.slice(0, 1), fieldProvenance: undefined },
+    { ...sample(3), photos, fieldProvenance: {} },
+  ];
+  const built = buildSearchCatalog(body(input));
+  const wire = JSON.parse(built.files[0].body);
+  expect(wire.version).toBe(2);
+  expect(wire.listings[0].sourceListingId).toBeUndefined();
+  expect(wire.listings[1].sourceListingId).toBe(input[1].sourceListingId);
+  expect(built.files[0].body).not.toContain("second.jpg");
+  const decoded = searchCatalogSchema.parse(wire);
+  expect(decoded.listings[0].sourceListingId).toBe(row.sourceUrl);
+  expect(decoded.listings.map(listingPhotoCount)).toEqual([3, 0, 1, 3]);
+  expect(decoded.listings[0].photos).toEqual(photos.slice(0, 1));
+  const filters = { ...DEFAULT_FILTERS, criteria: { photoCount: { min: 3 } } };
   expect(
-    built.catalog.listings.map((l) => ({
-      ...l,
-      fieldProvenance: all.get(l.id),
-    })),
-  ).toEqual(input);
-});
-it("verifies historical v1 catalogs with explicit nulls against canonical bytes", async () => {
-  const canonical = body([{ ...sample(), year: null, sellerLat: null }]);
-  const built = buildSearchCatalog(canonical);
-  const legacyBody = JSON.stringify(built.catalog);
-  const legacyHash = createHash("sha256").update(legacyBody).digest("hex");
-  const legacy = {
-    ...built.reference,
-    path: `catalogs/${legacyHash}.json`,
-    sha256: legacyHash,
-  };
-  const dir = await mkdtemp(join(tmpdir(), "boatscout-legacy-catalog-"));
-  dirs.push(dir);
-  await mkdir(join(dir, "catalogs"));
-  await mkdir(join(dir, "catalog-details"));
-  await writeFile(join(dir, legacy.path), legacyBody);
-  for (const file of built.files.slice(1))
-    await writeFile(join(dir, file.path), file.body);
-  const verified = await verifiedCatalogFiles(dir, legacy, canonical);
-  expect(verified[0].sha256).toBe(legacyHash);
-  expect(searchCatalogSchema.parse(JSON.parse(legacyBody))).toEqual(
-    built.catalog,
+    searchListings(decoded.listings, filters).map((l) => [
+      l.id,
+      listingPhotoCount(l),
+    ]),
+  ).toEqual(
+    searchListings(input, filters).map((l) => [l.id, listingPhotoCount(l)]),
   );
+  const fetcher = async (url: Parameters<typeof fetch>[0]) =>
+    new Response(built.files.find((f) => String(url).endsWith(f.path))!.body);
+  const loader = createCatalogLoader(decoded, (p) => p, fetcher);
+  const full = await loader.load(input.map((l) => l.id));
+  expect(decoded.listings.map((l) => full.get(l.id) ?? l)).toEqual(input);
+  expect(full.get(row.id)).not.toHaveProperty("catalogPhotoCount");
+  const duplicated = {
+    ...wire.listings[0],
+    id: "copy",
+    photos: [],
+    catalogPhotoCount: undefined,
+  };
+  expect(() =>
+    searchCatalogSchema.parse({
+      ...wire,
+      listings: [...wire.listings, duplicated],
+    }),
+  ).toThrow("source identity");
+  expect(() =>
+    searchCatalogSchema.parse({
+      ...wire,
+      listings: [
+        ...wire.listings,
+        { ...duplicated, sourceUrl: "https://example.org/" + "x".repeat(301) },
+      ],
+    }),
+  ).toThrow("listing ID limit");
+  expect(() => searchCatalogSchema.parse({ ...wire, details: [] })).toThrow(
+    "membership",
+  );
+  wire.listings[0].catalogPhotoCount = 4;
+  await expect(
+    createCatalogLoader(
+      searchCatalogSchema.parse(wire),
+      (p) => p,
+      fetcher,
+    ).load([row.id]),
+  ).rejects.toThrow("gallery size");
 });
+it("preserves original records, realistic source identities and shared group IDs in growth trials", () => {
+  const original = [sample(), sample(1)].map((row, i) => ({
+    ...row,
+    sourceUrl: "https://example.com/inventory/boats/" + i,
+    sourceListingId: "https://example.com/inventory/boats/" + i,
+    groupId: "shared-advertisement-group",
+    vesselId: "shared-vessel-identity",
+  }));
+  const larger = growthListings(original, 4);
+  expect(larger.slice(0, 2)).toEqual(original);
+  expect(larger[2].groupId).toBe(larger[3].groupId);
+  expect(larger[2].groupId).not.toBe(original[0].groupId);
+  expect(larger[2].vesselId).toHaveLength(original[0].vesselId.length);
+  expect(larger[2].sourceListingId).toBe(larger[2].sourceUrl);
+  expect(larger[2].sourceListingId.length).toBeGreaterThanOrEqual(
+    original[0].sourceListingId.length,
+  );
+  expect(new Set(larger.map((row) => row.id)).size).toBe(4);
+});
+it.each([true, false])(
+  "verifies and hydrates historical v1 catalogs (compact = %s) against canonical bytes",
+  async (compact) => {
+    const canonical = body([
+      {
+        ...sample(),
+        photos: ["/photos/one", "/photos/two"],
+        year: null,
+        sellerLat: null,
+      },
+    ]);
+    const built = buildSearchCatalog(canonical);
+    const digest = (text: string) =>
+      createHash("sha256").update(text).digest("hex");
+    const { fieldProvenance, ...listing } = listingSchema.parse(
+      JSON.parse(canonical).listings[0],
+    );
+    const version = 1,
+      snapshotHash = digest(canonical);
+    const shard = JSON.stringify({
+      version,
+      snapshotHash,
+      listings: [{ id: listing.id, fieldProvenance }],
+    });
+    const sha256 = digest(shard),
+      path = `catalog-details/${sha256}.json`;
+    const legacyCatalog = searchCatalogSchema.parse({
+      version,
+      snapshotHash,
+      generatedAt: at,
+      listings: [listing],
+      details: [
+        { path, sha256, bytes: Buffer.byteLength(shard), ids: [listing.id] },
+      ],
+    });
+    const legacyBody = JSON.stringify({
+      ...legacyCatalog,
+      listings: legacyCatalog.listings.map((l) =>
+        Object.fromEntries(
+          Object.entries(l).filter(([, value]) => !compact || value !== null),
+        ),
+      ),
+    });
+    const legacyHash = createHash("sha256").update(legacyBody).digest("hex");
+    const legacy = {
+      ...built.reference,
+      version,
+      path: `catalogs/${legacyHash}.json`,
+      sha256: legacyHash,
+    };
+    const dir = await mkdtemp(join(tmpdir(), "boatscout-legacy-catalog-"));
+    dirs.push(dir);
+    await mkdir(join(dir, "catalogs"));
+    await mkdir(join(dir, "catalog-details"));
+    await writeFile(join(dir, legacy.path), legacyBody);
+    await writeFile(join(dir, path), shard);
+    const verified = await verifiedCatalogFiles(dir, legacy, canonical);
+    expect(verified[0].sha256).toBe(legacyHash);
+    expect(searchCatalogSchema.parse(JSON.parse(legacyBody))).toEqual(
+      legacyCatalog,
+    );
+    const loader = createCatalogLoader(
+      legacyCatalog,
+      (p) => p,
+      async () => new Response(shard),
+    );
+    expect((await loader.load([listing.id])).get(listing.id)).toEqual({
+      ...listing,
+      fieldProvenance,
+    });
+  },
+);
 it("rejects corrupted or mismatched chunks and permits deliberate retry", async () => {
   const built = buildSearchCatalog(body());
   const file = built.files[1];

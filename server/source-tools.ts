@@ -1,4 +1,4 @@
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -18,8 +18,18 @@ import {
 import { startCollectorLease } from "./lease";
 import { archiveEvidence, contentHash, writeRedactedFixture } from "./evidence";
 import { atomicJson } from "./refresh-report";
+import {
+  readSourceCoverage,
+  SourceCoverage,
+  previewYield,
+} from "./source-coverage";
+import {
+  parserHash,
+  reviewDirectory as directory,
+  previewReceiptPath,
+} from "./source-preview-gate";
+import { locateListing, readLocations } from "./locations";
 import { backupBeforeRefresh } from "./refresh";
-const directory = () => process.env.SOURCE_REVIEW_DIR || "data/source-reviews";
 const reviewSchema = z.object({
   sourceId: z
     .string()
@@ -35,28 +45,7 @@ const reviewSchema = z.object({
     .max(10 * 1024 * 1024),
   observedAt: z.string().datetime(),
 });
-export async function parserHash(options: { read?: typeof readFile } = {}) {
-  const adapterFiles = (await readdir("server/adapters"))
-    .filter((name) => name.endsWith(".ts"))
-    .map((name) => join("server/adapters", name));
-  const libraryFiles = (await readdir("lib"))
-    .filter((name) => name.endsWith(".ts"))
-    .map((name) => join("lib", name));
-  const files = [
-    ...adapterFiles,
-    ...libraryFiles,
-    "server/source-tools.ts",
-    "server/repository.ts",
-    "package-lock.json",
-  ].sort();
-  const chunks = await Promise.all(
-    files.map(async (name) => [
-      name.replaceAll("\\", "/"),
-      contentHash(await (options.read ?? readFile)(name)),
-    ]),
-  );
-  return contentHash(JSON.stringify(chunks));
-}
+export { parserHash };
 async function configured(id: string, url: string) {
   const source = (await readSources()).find((s) => s.id === id);
   if (!source) throw new Error("Unknown source");
@@ -119,7 +108,14 @@ export async function previewSourceParse(input: unknown) {
   if (Date.parse(request.observedAt) > Date.now() + 60000)
     throw new Error("Observation time cannot be in the future");
   const source = await configured(request.sourceId, request.url);
-  const raw = adapters[source.adapter].parse(request.html, request.url, source);
+  const coverage = new SourceCoverage(source);
+  const raw = adapters[source.adapter].parse(
+    request.html,
+    request.url,
+    source,
+    coverage.onCard,
+  );
+  coverage.addPage(request.url, raw, request.observedAt);
   if (raw.length > 1000)
     throw new Error(
       "A reviewed reparse is limited to 1,000 records; capture smaller source pages",
@@ -153,6 +149,26 @@ export async function previewSourceParse(input: unknown) {
       },
     ),
   );
+  const locations = await readLocations();
+  const mapped = listings.map((l) => locateListing(l, locations));
+  const otherRows = await db.listing.findMany({
+    where: { source: { not: source.name }, isSample: false },
+    select: {
+      id: true,
+      make: true,
+      model: true,
+      title: true,
+      year: true,
+      identityHin: true,
+    },
+  });
+  const impact = previewYield(mapped, [
+    ...previous,
+    ...otherRows.map(({ identityHin, ...row }) => ({
+      ...row,
+      specs: { hin: identityHin },
+    })),
+  ]);
   const quality = inspectSourceQuality(listings, previous, source.quality);
   if (!listings.length) {
     quality.issues.push("Empty parser results cannot be applied");
@@ -183,6 +199,8 @@ export async function previewSourceParse(input: unknown) {
     parserHash: await parserHash(),
     configHash: contentHash(JSON.stringify(source)),
     evidenceHash: evidence.sha256,
+    coverage: coverage.summary(mapped),
+    impact,
     quality,
     listings,
     baseline: Object.fromEntries(
@@ -194,6 +212,8 @@ export async function previewSourceParse(input: unknown) {
   };
   const reviewHash = contentHash(JSON.stringify(payload));
   await atomicJson(join(directory(), `${reviewHash}.json`), payload);
+  if (!source.enabled && source.urls.includes(request.url))
+    await atomicJson(previewReceiptPath(source.id), { reviewHash });
   return {
     reviewHash,
     ...payload,
@@ -326,6 +346,21 @@ export async function applySourceParse(reviewHash: string) {
   }
 }
 export function registerSourceToolsRoutes(app: FastifyInstance) {
+  app.get("/api/admin/source-tools/coverage/:source", async (req, reply) => {
+    const { source } = z
+      .object({ source: z.string().regex(/^[a-z0-9-]{1,80}$/) })
+      .parse(req.params);
+    const report = await readSourceCoverage(source);
+    return (
+      report ||
+      reply
+        .code(404)
+        .send({
+          error:
+            "Coverage report unavailable. Run collection or preview a saved capture.",
+        })
+    );
+  });
   app.post("/api/admin/source-tools/preview", async (req) =>
     previewSourceParse(req.body),
   );

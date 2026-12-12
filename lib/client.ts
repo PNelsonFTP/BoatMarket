@@ -85,10 +85,9 @@ export function useBoatStore() {
     listings: Listing[];
     updatedAt: string | null;
   }>({ mode: "sample", listings: [], updatedAt: null });
-  const setData = useCallback((data: unknown, date?: string) => {
-    const parsed = measureWork("listing-validate", () =>
-      z.array(listingSchema).parse(data),
-    );
+  // Every caller owns its validation boundary. Catalog-only photo counts
+  // would also be stripped if previews were parsed as canonical listings.
+  const installValidated = useCallback((parsed: Listing[], date?: string) => {
     dataEpoch.current++;
     listingsRef.current = parsed;
     setListings(parsed);
@@ -123,7 +122,12 @@ export function useBoatStore() {
         api<{ workspace: Workspace; revision: number }>(c, "/workspace"),
       ]);
       const parsed = workspaceRestoreSchema.parse(state.workspace);
-      setData(data.listings, data.generatedAt);
+      installValidated(
+        measureWork("listing-validate", () =>
+          z.array(listingSchema).parse(data.listings),
+        ),
+        data.generatedAt,
+      );
       applyWorkspace(parsed);
       revision.current = state.revision;
       setError("");
@@ -136,7 +140,7 @@ export function useBoatStore() {
         /* The backend remains the authoritative copy. */
       }
     },
-    [setData, applyWorkspace],
+    [installValidated, applyWorkspace],
   );
   useEffect(() => {
     let cancelled = false;
@@ -191,7 +195,10 @@ export function useBoatStore() {
               const catalog = measureWork("catalog-validate", () =>
                 searchCatalogSchema.parse(catalogValue),
               );
-              if (catalog.snapshotHash !== reference.snapshotHash)
+              if (
+                catalog.version !== reference.version ||
+                catalog.snapshotHash !== reference.snapshotHash
+              )
                 throw new Error("Search catalog snapshot mismatch");
               snapshot = {
                 generatedAt: catalog.generatedAt,
@@ -224,7 +231,7 @@ export function useBoatStore() {
           }
           if (cancelled) return;
           catalogLoader.current = nextCatalogLoader;
-          setData(snapshot.listings, snapshot.generatedAt);
+          installValidated(snapshot.listings, snapshot.generatedAt);
           if (catalogWarning) setError(catalogWarning);
           setMode("snapshot");
           modeRef.current = "snapshot";
@@ -268,7 +275,7 @@ export function useBoatStore() {
     return () => {
       cancelled = true;
     };
-  }, [refresh, setData, applyWorkspace]);
+  }, [refresh, installValidated, applyWorkspace]);
   async function ensureDetails(
     ids: string[] = listingsRef.current.map((l) => l.id),
   ) {
@@ -276,7 +283,7 @@ export function useBoatStore() {
     const epoch = dataEpoch.current;
     if (!loader || modeRef.current !== "snapshot") return listingsRef.current;
     try {
-      const fields = await loader.load(ids);
+      const hydrated = await loader.load(ids);
       if (
         catalogLoader.current !== loader ||
         modeRef.current !== "snapshot" ||
@@ -285,10 +292,16 @@ export function useBoatStore() {
         throw new Error(
           "Inventory changed while loading detailed evidence; retry from the current inventory",
         );
-      const next = listingsRef.current.map((listing) =>
-        fields.has(listing.id)
-          ? { ...listing, fieldProvenance: fields.get(listing.id) }
-          : listing,
+      if (
+        !hydrated.size ||
+        !listingsRef.current.some(
+          (listing) =>
+            hydrated.has(listing.id) && hydrated.get(listing.id) !== listing,
+        )
+      )
+        return listingsRef.current;
+      const next = listingsRef.current.map(
+        (listing) => hydrated.get(listing.id) ?? listing,
       );
       listingsRef.current = next;
       setListings(next);
@@ -456,7 +469,7 @@ export function useBoatStore() {
       }
     }
     catalogLoader.current = null;
-    setData(data.listings, data.generatedAt);
+    installValidated(data.listings, data.generatedAt);
     setMode("snapshot");
     modeRef.current = "snapshot";
     cache(workspaceRef.current, "snapshot", null);

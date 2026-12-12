@@ -32,16 +32,18 @@ import {
   type BoatResult,
   type Filters,
 } from "@/lib/types";
-import { isActive, matches, searchListings } from "@/lib/search";
+import { isActive, filterAds, groupIndex, searchListings } from "@/lib/search";
 import { measureWork } from "@/lib/performance";
 import { FIELD_MAP } from "@/lib/catalog";
 import { useBoatStore } from "@/lib/client";
 import { money } from "@/lib/utils";
 import {
+  buyingFilters,
   LAKE_HOLIDAY_FILTERS,
   LAKE_SEARCHES,
   LAKE_RULES_URL,
 } from "@/lib/lake-holiday";
+import { BuyingProfile } from "@/components/buying-profile";
 import { BoatCard } from "@/components/boat-card";
 import { FilterRail } from "@/components/filters";
 import { ListingDetail } from "@/components/listing-detail";
@@ -215,9 +217,16 @@ export default function Page() {
     } catch {}
     return () => lifecycle.abort();
   }, []);
+  const membership = useMemo(
+    () => groupIndex(store.listings),
+    [store.listings],
+  );
   const filtered = useMemo(
-    () => measureWork("filter", () => searchListings(store.listings, filters)),
-    [store.listings, filters],
+    () =>
+      measureWork("filter", () =>
+        searchListings(store.listings, filters, Date.now(), membership),
+      ),
+    [store.listings, filters, membership],
   );
   const results = useMemo(
     () =>
@@ -229,16 +238,26 @@ export default function Page() {
     [filtered, tab, favoriteOnly, store.workspace.favorites],
   );
   const matchingAdCount = useMemo(() => {
+    if (tab !== "market") return 0;
     const visibleIds = new Set(
       results.flatMap((boat) => boat.sourceLinks.map((link) => link.id)),
     );
-    return store.listings.filter(
-      (listing) => visibleIds.has(listing.id) && matches(listing, filters),
+    return filterAds(store.listings, filters).filter((listing) =>
+      visibleIds.has(listing.id),
     ).length;
-  }, [results, store.listings, filters]);
+  }, [results, store.listings, filters, tab]);
+  const needAll = !!detail || compareIds.length > 0 || alertsOpen;
   const allBoats = useMemo(
-    () => searchListings(store.listings, { ...DEFAULT_FILTERS, criteria: {} }),
-    [store.listings],
+    () =>
+      needAll
+        ? searchListings(
+            store.listings,
+            { ...DEFAULT_FILTERS, criteria: {} },
+            Date.now(),
+            membership,
+          )
+        : [],
+    [store.listings, membership, needAll],
   );
   const compareBoats = useMemo(
     () =>
@@ -295,9 +314,12 @@ export default function Page() {
       `${location.pathname}${location.search}#${next}`,
     );
   }
+  function groupFor(id: string) {
+    const l = store.listings.find((x) => x.id === id);
+    return l?.groupId ? (membership.get(l.groupId) ?? []) : l ? [l] : [];
+  }
   function favorite(id: string) {
-    const boat = allBoats.find((b) => b.sourceLinks.some((l) => l.id === id));
-    const members = boat?.sourceLinks.map((l) => l.id) || [id];
+    const members = groupFor(id).map((x) => x.id);
     const has = members.some((member) =>
       store.workspace.favorites.includes(member),
     );
@@ -310,7 +332,11 @@ export default function Page() {
     setToast(has ? "Removed from your shortlist" : "Saved to your shortlist");
   }
   function compare(id: string) {
-    id = allBoats.find((b) => b.sourceLinks.some((l) => l.id === id))?.id || id;
+    const [representative] = searchListings(groupFor(id), {
+      ...DEFAULT_FILTERS,
+      criteria: {},
+    });
+    id = representative?.id ?? id;
     setCompareIds((ids) => {
       if (ids.includes(id)) return ids.filter((x) => x !== id);
       if (ids.length === 6) {
@@ -319,6 +345,19 @@ export default function Page() {
       }
       return [...ids, id];
     });
+  }
+  function setKeywords(q: string) {
+    const sort =
+      q && !filters.q && !filters.explicitSort
+        ? "relevance"
+        : !q && filters.sort === "relevance"
+          ? filters.buyingProfile
+            ? "best-fit"
+            : filters.reference
+              ? "distance"
+              : "newest"
+          : filters.sort;
+    setFilters({ ...filters, q, sort });
   }
   function apply(f: Filters) {
     setFilters(f);
@@ -477,11 +516,18 @@ export default function Page() {
               straight-line miles from approximate city locations.
             </div>
             <div className="lake-presets">
+              <button
+                className="chip buyer-start"
+                aria-pressed={!!filters.buyingProfile}
+                onClick={() => apply(buyingFilters("fishing"))}
+              >
+                Buying profile · 150+ hp
+              </button>
               {LAKE_SEARCHES.map((s) => (
                 <button
                   key={s.id}
                   className="chip"
-                  onClick={() => setFilters(s.filters)}
+                  onClick={() => apply(s.filters)}
                 >
                   {s.name}
                 </button>
@@ -555,26 +601,39 @@ export default function Page() {
         )}
         {showSearch && (
           <>
+            <BuyingProfile
+              filters={filters}
+              onChange={setFilters}
+              onClose={() => apply(LAKE_HOLIDAY_FILTERS)}
+            />
             <div className="search-bar">
               <Search size={20} />
               <input
                 ref={searchRef}
                 aria-label="Search boats"
-                placeholder="Search make, model, or keyword…"
+                placeholder='Try Lund 1875, "Pro V" or -pontoon'
+                aria-describedby="keyword-help"
                 value={filters.q}
-                onChange={(e) => setFilters({ ...filters, q: e.target.value })}
+                onChange={(e) => setKeywords(e.target.value)}
               />
               {filters.q && (
                 <button
                   className="icon-button"
                   aria-label="Clear keyword search"
-                  onClick={() => setFilters({ ...filters, q: "" })}
+                  onClick={() => setKeywords("")}
                 >
                   <X size={15} />
                 </button>
               )}
               <span className="keyboard-hint">⌘ K</span>
             </div>
+            <small
+              id="keyword-help"
+              className={filters.q ? "keyword-help" : "sr-only"}
+            >
+              Match words in any order, quote a phrase or exclude a term with a
+              minus sign.
+            </small>
             <div className="quick-searches">
               <button
                 className={
@@ -681,14 +740,27 @@ export default function Page() {
                   </button>
                   <select
                     aria-label="Sort boats"
-                    value={filters.sort}
+                    value={
+                      filters.q &&
+                      filters.sort === "newest" &&
+                      !filters.explicitSort
+                        ? "relevance"
+                        : filters.sort
+                    }
                     onChange={(e) =>
                       setFilters({
                         ...filters,
                         sort: e.target.value as Filters["sort"],
+                        explicitSort: true,
                       })
                     }
                   >
+                    {(filters.q || filters.sort === "relevance") && (
+                      <option value="relevance">Keyword relevance</option>
+                    )}
+                    {(filters.buyingProfile || filters.sort === "best-fit") && (
+                      <option value="best-fit">Best fit</option>
+                    )}
                     <option value="newest">Newest first</option>
                     <option value="price-asc">Price: low to high</option>
                     <option value="price-desc">Price: high to low</option>
@@ -829,6 +901,7 @@ export default function Page() {
                       <BoatCard
                         key={boat.id}
                         boat={boat}
+                        buying={!!filters.buyingProfile}
                         favorite={boat.sourceLinks.some((l) =>
                           store.workspace.favorites.includes(l.id),
                         )}
@@ -940,9 +1013,13 @@ export default function Page() {
         compared={
           !!detail && detail.sourceLinks.some((l) => compareIds.includes(l.id))
         }
-        similar={allBoats.filter(
-          (b) => b.id !== detail?.id && b.category === detail?.category,
-        )}
+        similar={
+          detail
+            ? allBoats.filter(
+                (b) => b.id !== detail?.id && b.category === detail.category,
+              )
+            : []
+        }
         onOpen={openDetail}
       />
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>

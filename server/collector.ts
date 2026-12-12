@@ -4,6 +4,7 @@ import { assertDiskSpace } from "./disk-space";
 import { archiveEvidence, archiveExistingCache } from "./evidence";
 import { recordFieldProvenance } from "../lib/provenance";
 import { restoreSourceLocation } from "../lib/boat-location";
+import { requireSourcePreviews } from "./source-preview-gate";
 import { inspectSourceQuality } from "../lib/source-quality";
 import {
   acceptInventoryBaseline,
@@ -14,11 +15,18 @@ import {
   sourceWriteFingerprint,
   type InventoryOutcome,
 } from "./inventory-outcome";
-import { createCollectorProgress } from "./collector-progress";
+import {
+  createCollectorProgress,
+  type SourceProgress,
+} from "./collector-progress";
+import { scheduleSources, serialWriter } from "./collection-scheduler";
+import { canonicalMake } from "../lib/make-alias";
+import { SourceCoverage } from "./source-coverage";
 import {
   readEnrichmentState,
   saveEnrichmentState,
   selectDetailWork,
+  selectIncrementalWork,
   recordDetailAttempt,
 } from "./enrichment-state";
 import { watchJobCancellation } from "./job-control";
@@ -58,6 +66,7 @@ export async function writeSources(input: unknown) {
   const sources = z.array(sourceConfigSchema).max(50).parse(input);
   if (new Set(sources.map((s) => s.id)).size !== sources.length)
     throw new Error("Source IDs must be unique");
+  await requireSourcePreviews(await readSources(), sources);
   for (const s of sources) for (const u of s.urls) await publicUrl(u);
   await writeFile(
     configPath() + ".tmp",
@@ -88,7 +97,12 @@ export function cacheAgeHours(
     );
   return hours;
 }
+type RobotsCache = Map<
+  string,
+  { expiresAt: number; policy: ReturnType<typeof robotsParser> }
+>;
 type FetchOptions = {
+  robots?: RobotsCache;
   signal?: AbortSignal;
   cacheMaxAgeHours?: number;
   metrics?: SourceMetrics;
@@ -106,9 +120,30 @@ function assertNotAccessChallenge(html: string) {
       { code: "SOURCE_ACCESS_CHALLENGE" },
     );
 }
-export async function politeFetch(url: string, options: FetchOptions = {}) {
+// All requests on an origin share one queue, including browser subresources.
+// Only a successfully parsed policy is reusable, scoped to a single pass.
+const pendingRequests = new Map<string, Promise<void>>();
+async function requestPage(url: string, options: FetchOptions) {
+  const origin = new URL(url).origin;
+  const prior = pendingRequests.get(origin) ?? Promise.resolve();
+  const page = prior.then(() => fetchWithPolicy(url, origin, options));
+  const pending = page.then(
+    () => undefined,
+    () => undefined,
+  );
+  pendingRequests.set(origin, pending);
+  try {
+    return await page;
+  } finally {
+    if (pendingRequests.get(origin) === pending) pendingRequests.delete(origin);
+  }
+}
+async function fetchWithPolicy(
+  url: string,
+  origin: string,
+  options: FetchOptions,
+) {
   options.signal?.throwIfAborted();
-  const cacheHours = cacheAgeHours(options.cacheMaxAgeHours);
   const sleep = async (ms: number, reason: string) => {
     if (ms <= 0) return;
     await options.onWait?.(reason, ms);
@@ -118,6 +153,72 @@ export async function politeFetch(url: string, options: FetchOptions = {}) {
       await options.onWait?.("", 0);
     }
   };
+  const wait = Math.max(
+    0,
+    (lastRequest.get(origin) ?? 0) + 2500 + Math.random() * 1500 - Date.now(),
+  );
+  await sleep(wait, "Polite per-origin request spacing");
+  const start = Date.now();
+  let cached = options.robots?.get(origin);
+  if (!cached || cached.expiresAt <= start) {
+    options.robots?.delete(origin);
+    if (options.metrics)
+      options.metrics.robotsChecks = (options.metrics.robotsChecks ?? 0) + 1;
+    lastRequest.set(origin, start);
+    const robots = await requestPublic(origin + "/robots.txt", {
+      signal: options.signal,
+    });
+    if (robots.status !== 404 && robots.status !== 410 && robots.status !== 200)
+      throw new Error(
+        "Could not verify robots.txt (HTTP " + robots.status + ")",
+      );
+    cached = undefined;
+    if (robots.status === 200) {
+      if (/<html\b|<\!doctype html/i.test(robots.body))
+        throw new Error("Invalid robots.txt response");
+      if (!/^\s*user-agent\s*:/im.test(robots.body))
+        assertNotAccessChallenge(robots.body);
+      const policy = robotsParser(origin + "/robots.txt", robots.body);
+      const control = String(robots.headers?.["cache-control"] ?? "");
+      const ttl = Math.min(
+        300,
+        Number(control.match(/\bmax-age=(\d+)/i)?.[1] ?? 300),
+      );
+      cached = { expiresAt: start + 1000 * ttl, policy };
+      if (!/no-store|no-cache/i.test(control))
+        options.robots?.set(origin, cached);
+    }
+  } else if (options.metrics)
+    options.metrics.robotsCacheHits =
+      (options.metrics.robotsCacheHits ?? 0) + 1;
+  if (cached) {
+    if (cached.policy.isAllowed(url, "BoatScout") === false)
+      throw new Error("Collection disallowed by robots.txt");
+    const seconds = cached.policy.getCrawlDelay("BoatScout");
+    if (seconds && seconds > 60)
+      throw new Error(
+        "Source requests a crawl delay above 60 seconds; use manual import",
+      );
+    if (seconds)
+      await sleep(
+        Math.max(0, seconds * 1000 - (Date.now() - start)),
+        "Source robots.txt crawl delay",
+      );
+  }
+  await sleep(2000, "Polite request delay");
+  options.signal?.throwIfAborted();
+  try {
+    const response = await requestPublic(url, { signal: options.signal });
+    options.signal?.throwIfAborted();
+    return response;
+  } finally {
+    lastRequest.set(origin, Date.now());
+  }
+}
+
+export async function politeFetch(url: string, options: FetchOptions = {}) {
+  options.signal?.throwIfAborted();
+  const cacheHours = cacheAgeHours(options.cacheMaxAgeHours);
   const file = cacheFile(url);
   try {
     const meta = await stat(file);
@@ -133,44 +234,10 @@ export async function politeFetch(url: string, options: FetchOptions = {}) {
     /* cache miss: verify robots rules before making a new page request */
   }
   await assertDiskSpace(file);
-  const origin = new URL(url).origin;
-  const wait = Math.max(
-    0,
-    (lastRequest.get(origin) ?? 0) + 2500 + Math.random() * 1500 - Date.now(),
-  );
-  await sleep(wait, "Polite per-origin request spacing");
-  lastRequest.set(origin, Date.now());
-  options.signal?.throwIfAborted();
-  const robots = await requestPublic(`${origin}/robots.txt`, {
-    signal: options.signal,
-  });
-  if (robots.status !== 404 && robots.status !== 410 && robots.status !== 200)
-    throw new Error(`Could not verify robots.txt (HTTP ${robots.status})`);
-  if (robots.status === 200) {
-    const parser = robotsParser(`${origin}/robots.txt`, robots.body);
-    if (parser.isAllowed(url, "BoatScout") === false)
-      throw new Error("Collection disallowed by robots.txt");
-    const delay = parser.getCrawlDelay("BoatScout");
-    if (delay && delay > 60)
-      throw new Error(
-        "Source requests a crawl delay above 60 seconds; use manual import",
-      );
-    if (delay)
-      await sleep(
-        Math.max(
-          0,
-          delay * 1000 - (Date.now() - (lastRequest.get(origin) ?? 0)),
-        ),
-        "Source robots.txt crawl delay",
-      );
-  }
   await mkdir(process.env.COLLECTION_CACHE_DIR || "data/cache", {
     recursive: true,
   });
-  await sleep(2000, "Polite request delay");
-  const response = await requestPublic(url, { signal: options.signal });
-  options.signal?.throwIfAborted();
-  lastRequest.set(origin, Date.now());
+  const response = await requestPage(url, options);
   if (response.status !== 200)
     throw new Error(`Source returned HTTP ${response.status}`);
   assertNotAccessChallenge(response.body);
@@ -206,6 +273,10 @@ async function renderAllowed(
   }
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ headless: true });
+  const render = new AbortController();
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, render.signal])
+    : render.signal;
   const abortRender = () => {
     void browser.close().catch(() => {});
   };
@@ -232,9 +303,7 @@ async function renderAllowed(
           });
         } else {
           // Fulfill via the DNS-pinned HTTP client, never direct browser networking.
-          const response = await requestPublic(req.url(), {
-            signal: options.signal,
-          });
+          const response = await requestPage(req.url(), { ...options, signal });
           await route.fulfill({
             status: response.status,
             contentType: String(
@@ -262,8 +331,18 @@ async function renderAllowed(
     await rename(temporary, cachedFile);
     return result;
   } finally {
+    render.abort();
     options.signal?.removeEventListener("abort", abortRender);
     await browser.close();
+  }
+}
+
+// Pending and reserved labels should reflect the same observation as status.
+function copyAvailability(result: Listing, observation: Listing) {
+  for (const key of ["availability", "salePending", "sourceAvailability"]) {
+    if (observation.specs[key] != null)
+      result.specs[key] = observation.specs[key];
+    else delete result.specs[key];
   }
 }
 
@@ -309,7 +388,52 @@ export function preserveEnrichedDetail(
       kept.push(field);
     }
   }
-  // Price, availability and location remain the newly observed summary values.
+  // Reusing a cached inventory during incremental scans must not roll back
+  // a more recent detail price, sale or removal. A fresh summary wins ties.
+  const summaryAt = summary.specs.summaryCheckedAt;
+  const newer = (value: unknown) =>
+    typeof value === "string" &&
+    typeof summaryAt === "string" &&
+    Date.parse(value) > Date.parse(summaryAt);
+  const keepPrice = newer(previous.specs.priceObservedAt);
+  const keepStatus = newer(previous.specs.availabilityObservedAt);
+  const keepDetail = newer(previous.specs.detailsCheckedAt);
+  if (keepDetail) {
+    for (const field of [
+      "title",
+      "sellerType",
+      "sellerName",
+      "city",
+      "state",
+    ] as const) {
+      const value = previous[field];
+      if (value?.trim() && value !== summary[field]) {
+        result[field] = value;
+        kept.push(field);
+      }
+    }
+    // Keep each coordinate pair together. The source location was restored
+    // before enrichment, so reviewed private overrides cannot leak in here.
+    for (const [lat, lng] of [
+      ["lat", "lng"],
+      ["sellerLat", "sellerLng"],
+    ] as const) {
+      if (previous[lat] != null && previous[lng] != null) {
+        result[lat] = previous[lat];
+        result[lng] = previous[lng];
+        kept.push(lat, lng);
+      }
+    }
+  }
+  if (keepPrice) {
+    result.price = previous.price;
+    kept.push("price");
+  }
+  if (keepStatus) {
+    result.status = previous.status;
+    result.removedAt = previous.removedAt;
+    kept.push("status");
+  }
   result.specs = {
     ...previous.specs,
     ...summary.specs,
@@ -319,6 +443,26 @@ export function preserveEnrichedDetail(
     retainedDetailObservedAt: previous.specs.detailsCheckedAt,
     ...(attemptedAt ? { detailAttemptedAt: attemptedAt } : {}),
   };
+  if (typeof summaryAt === "string") {
+    if (!keepPrice) result.specs.priceObservedAt = summaryAt;
+    if (!keepStatus) result.specs.availabilityObservedAt = summaryAt;
+  }
+  const location =
+    keepDetail &&
+    (kept.includes("lat") || summary.lat == null || summary.lng == null)
+      ? previous
+      : summary;
+  for (const key of [
+    "locationPrecision",
+    "locationSource",
+    "locationObservedAt",
+    "postalCode",
+    "boatLocationUnknown",
+  ]) {
+    if (location.specs[key] != null) result.specs[key] = location.specs[key];
+    else delete result.specs[key];
+  }
+  copyAvailability(result, keepStatus ? previous : summary);
   result.confidence = { ...previous.confidence, ...summary.confidence };
   for (const field of kept)
     if (previous.confidence[field] != null)
@@ -373,13 +517,7 @@ export function mergeDetailObservation(
     },
     rawPayload: { summary: summary.rawPayload, detail: detail.rawPayload },
   };
-  // Pending/reserved text is also time-sensitive even when both records normalize to active.
-  if (!useDetailStatus) {
-    for (const key of ["availability", "salePending"]) {
-      if (summary.specs[key] != null) result.specs[key] = summary.specs[key];
-      else delete result.specs[key];
-    }
-  }
+  copyAvailability(result, useDetailStatus ? detail : summary);
   return result;
 }
 
@@ -427,6 +565,7 @@ export async function collect(
     cacheMaxAgeHours?: number;
     runId?: string;
     sessionId?: string;
+    incremental?: boolean;
     detailUrlsBySource?: Record<string, string[]>;
   } = {},
 ): Promise<CollectionReport> {
@@ -461,7 +600,17 @@ export async function collect(
     );
     return finish();
   }
-  const lease = startCollectorLease(owner, { signal: control.signal });
+  const writer = serialWriter();
+  const stop = new AbortController();
+  const lease = startCollectorLease(owner, {
+    signal: AbortSignal.any([control.signal, stop.signal]),
+    serializeWrite: writer,
+  });
+  const write = <T>(work: () => Promise<T>) =>
+    writer(() => {
+      lease.signal.throwIfAborted();
+      return work();
+    });
   const progress = createCollectorProgress(report.runId, owner);
   report.progressPath = progress.value.reportPath;
   const onCancel = () => {
@@ -470,7 +619,8 @@ export async function collect(
       .catch(() => {});
   };
   control.signal.addEventListener("abort", onCancel, { once: true });
-  let currentRun: string | null = null;
+  const active = new Map<string, SourceProgress>();
+  const robots: RobotsCache = new Map();
   try {
     await progress.checkpoint({}, true);
     await control.check();
@@ -480,16 +630,18 @@ export async function collect(
       owner,
       excludeRunId: report.runId,
     });
-    const abandoned = await db.ingestRun.updateMany({
-      where: { status: "running", completedAt: null },
-      data: {
-        status: "interrupted",
-        completedAt: new Date(),
-        errors: [
-          "Previous collection ended without completion; reconciled after acquiring the collector lease",
-        ],
-      },
-    });
+    const abandoned = await write(() =>
+      db.ingestRun.updateMany({
+        where: { status: "running", completedAt: null },
+        data: {
+          status: "interrupted",
+          completedAt: new Date(),
+          errors: [
+            "Previous collection ended without completion; reconciled after acquiring the collector lease",
+          ],
+        },
+      }),
+    );
     report.reconciledRuns = abandoned.count;
     const locations = await readLocations();
     const selected = (sources ?? (await readSources())).filter(
@@ -503,12 +655,14 @@ export async function collect(
     )
       throw new Error("Enabled source IDs and names must be unique");
     await progress.checkpoint({ sourceCount: selected.length });
-    for (const config of selected) {
+    const collectSource = async (config: SourceConfig, index: number) => {
       await lease.checkpoint();
-      const run = await db.ingestRun.create({
-        data: { source: config.name, area: config.area },
-      });
-      currentRun = run.id;
+      const run = await write(() =>
+        db.ingestRun.create({
+          data: { source: config.name, area: config.area },
+        }),
+      );
+      const coverage = new SourceCoverage(config);
       const stats = { found: 0, new: 0, updated: 0, removed: 0 },
         errors: string[] = [];
       const policy = config.detailPolicy ?? "complete";
@@ -527,6 +681,9 @@ export async function collect(
         detailPagesFailed: 0,
         detailPagesSkippedLimit: 0,
         detailPolicy: policy,
+        incremental: !!options.incremental,
+        detailPagesPaused: 0,
+        detailPagesRetained: 0,
         detailPagesDeferred: 0,
         detailPagesBackoff: 0,
         duplicateAdsSkipped: 0,
@@ -557,23 +714,31 @@ export async function collect(
         },
       };
       report.metrics.push(metrics);
+      const current: SourceProgress = {
+        sourceId: config.id,
+        source: config.name,
+        ingestRunId: run.id,
+        sourceIndex: index + 1,
+        phase: "inventory",
+        currentUrl: null,
+        wait: null,
+        lastSuccessfulCheckpointAt: null,
+        metrics,
+      };
+      active.set(config.id, current);
       const checkpoint = (
-        patch: Parameters<typeof progress.checkpoint>[0] = {},
+        patch: Partial<SourceProgress> = {},
         force = false,
-      ) => progress.checkpoint({ metrics, ...patch }, force);
-      await checkpoint(
-        {
-          sourceId: config.id,
-          source: config.name,
-          ingestRunId: run.id,
-          sourceIndex: report.metrics.length,
-          phase: "inventory",
-          currentUrl: null,
-          wait: null,
-        },
-        true,
-      );
+      ) => {
+        Object.assign(current, patch);
+        return progress.checkpoint(
+          { ...current, activeSources: [...active.values()] },
+          force,
+        );
+      };
+      await checkpoint({}, true);
       const fetchOptions = {
+        robots,
         signal: lease.signal,
         cacheMaxAgeHours: metrics.cacheMaxAgeHours,
         metrics,
@@ -679,7 +844,12 @@ export async function collect(
                 pages.push(next);
                 metrics.inventoryPagesDiscovered++;
               }
-            const parsed = adapters[config.adapter].parse(html, url, config);
+            const parsed = adapters[config.adapter].parse(
+              html,
+              url,
+              config,
+              coverage.onCard,
+            );
             const verifiedEmpty =
               !parsed.length && verifiedEmptyRegionalPage(html, url);
             if (!parsed.length && !verifiedEmpty)
@@ -690,6 +860,7 @@ export async function collect(
             metrics.inventoryPagesSucceeded++;
             const at = await observedAt(url, config.render);
             inventoryObservations.push(at);
+            coverage.addPage(url, parsed, at);
             metrics.observations!.push({
               url,
               observedAt: at,
@@ -738,35 +909,56 @@ export async function collect(
         metrics.inventoryIds = summaries.map(
           ({ listing }) => listing.sourceListingId,
         );
+        const makes = new Set(
+          config.detailMakes?.map((make) => canonicalMake(make).toLowerCase()),
+        );
         const eligible = (listing: Listing, url: string) =>
           config.followDetails &&
           listing.sourceUrl !== url &&
-          (!config.detailMakes?.length ||
-            config.detailMakes.some(
-              (m) => m.toLowerCase() === listing.make?.toLowerCase(),
-            )) &&
+          (!makes.size ||
+            makes.has(canonicalMake(listing.make).toLowerCase())) &&
           (config.detailMaxLength == null ||
             listing.length == null ||
             listing.length <= config.detailMaxLength);
-        const eligibleUrls = [
-          ...new Set(
-            summaries
-              .filter((s) => eligible(s.listing, s.url))
-              .map((s) => s.listing.sourceUrl),
-          ),
-        ];
+        const candidates = summaries
+          .filter(({ listing, url }) => eligible(listing, url))
+          .map(({ listing }) => ({
+            listing,
+            previous: previousBySourceId.get(listing.sourceListingId),
+            summaryHash: createHash("sha256")
+              .update(listingContentFingerprint(listing))
+              .digest("hex"),
+          }));
+        const summaryHashes = new Map(
+          candidates.map((item) => [item.listing.sourceUrl, item.summaryHash]),
+        );
+        const eligibleUrls = [...summaryHashes.keys()];
         metrics.detailPagesEligible = eligibleUrls.length;
         metrics.eligibleDetailUrls = eligibleUrls;
         const state = await readEnrichmentState(config.id);
-        const requestedDetails = options.detailUrlsBySource?.[config.id];
+        const requested = options.detailUrlsBySource?.[config.id];
+        const requestedDetails = requested ? new Set(requested) : undefined;
         const workUrls = requestedDetails
-          ? eligibleUrls.filter((url) => requestedDetails.includes(url))
+          ? eligibleUrls.filter((url) => requestedDetails.has(url))
           : eligibleUrls;
-        const work = selectDetailWork(
-          workUrls,
-          state,
-          policy === "summary-only" ? 0 : config.maxDetailPages,
-        );
+        const work =
+          options.incremental && !requestedDetails && policy !== "summary-only"
+            ? selectIncrementalWork(candidates, state, config.maxDetailPages)
+            : {
+                ...selectDetailWork(
+                  workUrls,
+                  state,
+                  policy === "summary-only" ? 0 : config.maxDetailPages,
+                ),
+                retained: new Set<string>(),
+              };
+        metrics.detailPagesRetained = work.retained.size;
+        if (
+          state.detailPause &&
+          Date.parse(state.detailPause.until) <= Date.now()
+        )
+          delete state.detailPause;
+        let denials = 0;
         metrics.detailPagesBackoff =
           policy === "summary-only" ? 0 : work.backoff;
         metrics.detailPagesDeferred =
@@ -777,12 +969,14 @@ export async function collect(
           url,
           status:
             policy === "summary-only" ||
-            (requestedDetails && !requestedDetails.includes(url))
+            (requestedDetails && !requestedDetails.has(url))
               ? ("not-requested" as const)
-              : state.entries[url]?.nextAttemptAt &&
-                  Date.parse(state.entries[url].nextAttemptAt!) > Date.now()
-                ? ("backoff" as const)
-                : ("deferred" as const),
+              : work.retained.has(url)
+                ? ("retained" as const)
+                : state.entries[url]?.nextAttemptAt &&
+                    Date.parse(state.entries[url].nextAttemptAt!) > Date.now()
+                  ? ("backoff" as const)
+                  : ("deferred" as const),
           ...(state.entries[url]?.nextAttemptAt
             ? { nextAttemptAt: state.entries[url].nextAttemptAt }
             : {}),
@@ -793,6 +987,26 @@ export async function collect(
               }
             : {}),
         }));
+        const outcomes = new Map(
+          metrics.detailResults.map((result) => [result.url, result]),
+        );
+        const pausePending = () => {
+          if (!state.detailPause || policy === "summary-only") return;
+          metrics.detailPause = state.detailPause;
+          for (const result of metrics.detailResults!) {
+            if (result.status !== "deferred") continue;
+            result.status = "paused";
+            result.reason = state.detailPause.reason;
+            result.nextAttemptAt = state.detailPause.until;
+            metrics.detailPagesPaused!++;
+          }
+          // A later operator can inspect the pause, but session continuation
+          // must never treat these ads as ordinary detail budget spillover.
+          metrics.detailPagesDeferred = 0;
+          metrics.detailPagesSkippedLimit =
+            policy === "complete" ? work.backoff : 0;
+        };
+        pausePending();
         await checkpoint({ phase: "details", currentUrl: null });
         const detailed = new Set<string>(),
           staged: { listing: Listing; previous: Listing | null }[] = [];
@@ -804,14 +1018,21 @@ export async function collect(
           let listing = recordFieldProvenance(
             {
               ...summary.listing,
-              specs: { ...summary.listing.specs, summaryCheckedAt: summaryAt },
+              specs: {
+                ...summary.listing.specs,
+                summaryCheckedAt: summaryAt,
+              },
             },
             previous,
             { method: "source", sourceUrl: url, observedAt: summaryAt },
           );
-          let seenAt = summaryAt,
+          let seenAt =
+              previous && previous.lastSeenAt > summaryAt
+                ? previous.lastSeenAt
+                : summaryAt,
             detailHash: string | undefined;
           const selectedDetail =
+            !state.detailPause &&
             policy !== "summary-only" &&
             eligible(listing, url) &&
             work.selected.has(listing.sourceUrl) &&
@@ -871,6 +1092,21 @@ export async function collect(
               const message =
                 error instanceof Error ? error.message : String(error);
               failedReason = failureReason(error);
+              if (
+                failedReason === "access-denied" ||
+                failedReason === "challenge"
+              )
+                denials++;
+              if (
+                denials >= 2 ||
+                failedReason === "rate-limited" ||
+                failedReason === "robots-policy"
+              ) {
+                state.detailPause = {
+                  reason: failedReason,
+                  until: new Date(Date.now() + 86400000).toISOString(),
+                };
+              }
               metrics.failures!.push({
                 phase: "detail",
                 reason: failedReason,
@@ -892,10 +1128,9 @@ export async function collect(
               success,
               attempted,
               failedReason,
+              summaryHashes.get(listing.sourceUrl),
             );
-            const detailResult = metrics.detailResults!.find(
-              (entry) => entry.url === listing.sourceUrl,
-            )!;
+            const detailResult = outcomes.get(listing.sourceUrl)!;
             Object.assign(detailResult, {
               status: success ? "succeeded" : "failed",
               attemptedAt: attempted.toISOString(),
@@ -903,6 +1138,7 @@ export async function collect(
               ...(failedReason ? { reason: failedReason } : {}),
               nextAttemptAt: state.entries[listing.sourceUrl].nextAttemptAt,
             });
+            pausePending();
             await lease.checkpoint();
             await saveEnrichmentState(state);
             await checkpoint();
@@ -912,9 +1148,13 @@ export async function collect(
               previous,
               policy === "summary-only"
                 ? "summary-only policy; no detail refresh requested"
-                : eligible(listing, url)
-                  ? "deferred by detail budget or retry backoff"
-                  : "not selected for detail enrichment",
+                : work.retained.has(listing.sourceUrl)
+                  ? "incremental scan; previous details retained"
+                  : state.detailPause && eligible(listing, url)
+                    ? "access pause; previous details retained when available"
+                    : eligible(listing, url)
+                      ? "deferred by detail budget or retry backoff"
+                      : "not selected for detail enrichment",
             );
           }
           listing = recordFieldProvenance(listing, previous);
@@ -936,6 +1176,30 @@ export async function collect(
           };
           staged.push({ listing, previous });
         }
+        if (metrics.detailPause && workUrls.length) {
+          const message = `Detail work paused until ${metrics.detailPause.until} (${metrics.detailPause.reason}). Skipped ${metrics.detailPagesPaused} unattempted detail pages.`;
+          errors.push(message);
+          if (!denials && !metrics.detailPagesFailed)
+            metrics.failures!.push({
+              phase: "detail",
+              reason: metrics.detailPause.reason,
+              message,
+            });
+        }
+        if (
+          options.incremental &&
+          policy !== "summary-only" &&
+          (metrics.detailPagesRetained || work.deferred || work.backoff)
+        )
+          errors.push(
+            "Incremental coverage. " +
+              metrics.detailPagesRetained +
+              " details retained, " +
+              metrics.detailPagesDeferred +
+              " deferred, " +
+              work.backoff +
+              " in backoff.",
+          );
         // Retained ads include historical listings absent from recent inventories.
         // Compare inventory size with an accepted scan, while retaining every old
         // ad for field-regression checks and change reporting.
@@ -952,6 +1216,7 @@ export async function collect(
         );
         await atomicJson(qualityPath, {
           ...quality,
+          diagnostics: coverage.summary(staged.map((item) => item.listing)),
           sourceId: config.id,
           runId: report.runId,
           generatedAt: new Date().toISOString(),
@@ -977,10 +1242,12 @@ export async function collect(
           await checkpoint({ phase: "writing", currentUrl: null });
           for (const { listing, previous } of staged) {
             await lease.checkpoint();
-            const result = await upsertListing(listing, {
-              dedupe: true,
-              collectorLease: { owner },
-            });
+            const result = await write(() =>
+              upsertListing(listing, {
+                dedupe: true,
+                collectorLease: { owner },
+              }),
+            );
             if (result.isNew) stats.new++;
             else if (result.updated) {
               stats.updated++;
@@ -1051,7 +1318,7 @@ export async function collect(
         if (isCollectionAbort(error, lease.signal)) throw error;
         errors.push(error instanceof Error ? error.message : String(error));
         metrics.failures!.push({
-          phase: progress.value.phase === "writing" ? "write" : "inventory",
+          phase: current.phase === "writing" ? "write" : "inventory",
           reason: failureReason(error),
           message: error instanceof Error ? error.message : String(error),
         });
@@ -1072,16 +1339,18 @@ export async function collect(
           `Detail page limit reached or retry deferred; ${metrics.detailPagesSkippedLimit} eligible ads were not enriched.`,
         );
       await lease.checkpoint();
-      const result = await db.ingestRun.update({
-        where: { id: run.id },
-        data: {
-          ...stats,
-          errors,
-          status: errors.length ? "error" : "success",
-          completedAt: new Date(),
-        },
-      });
-      currentRun = null;
+      const result = await write(() =>
+        db.ingestRun.update({
+          where: { id: run.id },
+          data: {
+            ...stats,
+            errors,
+            status: errors.length ? "error" : "success",
+            completedAt: new Date(),
+          },
+        }),
+      );
+      active.delete(config.id);
       const {
         inventoryIds,
         eligibleDetailUrls,
@@ -1100,27 +1369,43 @@ export async function collect(
         "Ingestion completed",
       );
       report.runs.push(result);
-      await checkpoint({ currentUrl: null, wait: null }, true);
-    }
-    await lease.checkpoint();
-    await db.$transaction(async (tx) => {
-      const held = await tx.jobLock.findFirst({
-        where: { key: "collector", owner, expiresAt: { gt: new Date() } },
-      });
-      if (!held)
-        throw Object.assign(
-          new Error("Collector lease lost before stale status update"),
-          { code: "COLLECTOR_LEASE_LOST" },
-        );
-      await tx.listing.updateMany({
-        where: {
-          isSample: false,
-          status: "active",
-          lastSeenAt: { lt: new Date(Date.now() - 14 * 86400000) },
+      const remaining = active.values().next().value;
+      await progress.checkpoint(
+        {
+          ...(remaining ?? { ...current, currentUrl: null, wait: null }),
+          activeSources: [...active.values()],
         },
-        data: { status: "stale" },
-      });
-    });
+        true,
+      );
+    };
+    await scheduleSources(selected, collectSource, stop);
+    // Keep report ordering stable despite concurrent network reads.
+    const order = new Map(
+      selected.map((source, index) => [source.name, index]),
+    );
+    report.runs.sort((a, b) => order.get(a.source)! - order.get(b.source)!);
+    report.metrics.sort((a, b) => order.get(a.source)! - order.get(b.source)!);
+    await lease.checkpoint();
+    await write(() =>
+      db.$transaction(async (tx) => {
+        const held = await tx.jobLock.findFirst({
+          where: { key: "collector", owner, expiresAt: { gt: new Date() } },
+        });
+        if (!held)
+          throw Object.assign(
+            new Error("Collector lease lost before stale status update"),
+            { code: "COLLECTOR_LEASE_LOST" },
+          );
+        await tx.listing.updateMany({
+          where: {
+            isSample: false,
+            status: "active",
+            lastSeenAt: { lt: new Date(Date.now() - 14 * 86400000) },
+          },
+          data: { status: "stale" },
+        });
+      }),
+    );
     report.status = report.runs.every((run) => run.status === "success")
       ? "success"
       : report.metrics.some((m) => m.inventoryPagesSucceeded > 0)
@@ -1129,34 +1414,27 @@ export async function collect(
   } catch (error) {
     report.status = control.signal.aborted ? "cancelled" : "failed";
     report.errors.push(error instanceof Error ? error.message : String(error));
-    if (currentRun) {
-      const active = report.metrics.at(-1);
-      if (active) {
-        const reason = control.signal.aborted
-          ? "cancelled"
-          : failureReason(error);
-        active.failures?.push({
-          phase: progress.value.phase === "details" ? "detail" : "inventory",
-          reason,
-          message: error instanceof Error ? error.message : String(error),
-        });
-        if (active.inventory && !active.inventory.accepted)
-          active.inventory.reasons = [
-            ...new Set([...active.inventory.reasons, reason]),
-          ];
-      }
-    }
-    if (currentRun && !isCollectionAbort(error, lease.signal)) {
-      report.runs.push(
-        await db.ingestRun.update({
-          where: { id: currentRun },
-          data: {
-            status: "error",
-            completedAt: new Date(),
-            errors: report.errors,
-          },
-        }),
-      );
+    // A lost lease cannot close a successor's jobs. Reconciliation marks
+    // interrupted ingestion rows on the next exclusive run.
+    for (const current of active.values()) {
+      const metrics = current.metrics!;
+      const reason = control.signal.aborted
+        ? "cancelled"
+        : failureReason(error);
+      metrics.failures?.push({
+        phase:
+          current.phase === "details"
+            ? "detail"
+            : current.phase === "writing"
+              ? "write"
+              : "inventory",
+        reason,
+        message: error instanceof Error ? error.message : String(error),
+      });
+      if (metrics.inventory && !metrics.inventory.accepted)
+        metrics.inventory.reasons = [
+          ...new Set([...metrics.inventory.reasons, reason]),
+        ];
     }
   } finally {
     control.signal.removeEventListener("abort", onCancel);

@@ -5,6 +5,7 @@ import {
   previewSourceParse,
   applySourceParse,
 } from "../server/source-tools";
+import { readSourceCoverage } from "../server/source-coverage";
 import { db } from "../server/db";
 try {
   const args = process.argv.slice(2),
@@ -16,9 +17,16 @@ try {
       throw new Error(`Unknown argument ${arg}`);
   if (!command || command === "--help")
     console.log(
-      "npm run source:tools -- capture --source=id --url=https://source/boats --output=data/fixture.html [--file=local.html]\nnpm run source:tools -- preview --source=id --url=https://source/boats --file=local.html [--observed-at=ISO]\nnpm run source:tools -- apply --review=SHA256\nCapture obeys robots/cache policy. Review generated redaction before sharing. Preview never writes listings; apply backs up and requires unchanged reviewed evidence.",
+      "npm run source:tools -- capture --source=id --url=https://source/boats --output=data/fixture.html [--file=local.html]\nnpm run source:tools -- preview --source=id --url=https://source/boats --file=local.html [--observed-at=ISO]\nnpm run source:tools -- coverage --source=craigslist\nnpm run source:tools -- apply --review=SHA256\nCapture obeys robots/cache policy. Review generated redaction before sharing. Preview never writes listings; apply backs up and requires unchanged reviewed evidence.",
     );
-  else if (command === "capture") {
+  else if (command === "coverage") {
+    const result = await readSourceCoverage(value("source") || "craigslist");
+    if (!result)
+      throw new Error(
+        "No collection diagnostics recorded for this source. Run a refresh first.",
+      );
+    console.log(JSON.stringify(result, null, 2));
+  } else if (command === "capture") {
     if (!value("source") || !value("url") || !value("output"))
       throw new Error("capture requires source/url/output");
     console.log(

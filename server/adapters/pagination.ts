@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { gordysPages } from "./gordys";
 import { assignedJson } from "./expanded";
 
 export function inventoryPages(html: string, pageUrl: string): string[] {
@@ -64,6 +65,7 @@ export function inventoryPages(html: string, pageUrl: string): string[] {
       add($(e).attr("href")!),
     );
   }
+  if (base.origin === "https://gordysboats.com") return gordysPages($,base);
   if (base.hostname === "www.gordysboats.com") {
     const state =
       assignedJson(html, "window.__SERVER_STATE__ =")?.initialResults || {};

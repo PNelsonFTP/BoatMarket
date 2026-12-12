@@ -25,6 +25,7 @@ export function startCollectorLease(
     ttlMs?: number;
     signal?: AbortSignal;
     renew?: () => Promise<boolean>;
+    serializeWrite?: <T>(work: () => Promise<T>) => Promise<T>;
   } = {},
 ) {
   const ttlMs = options.ttlMs ?? 60 * 60 * 1000;
@@ -55,7 +56,10 @@ export function startCollectorLease(
     if (!renewing) {
       renewing = (async () => {
         try {
-          if (!(await renew())) throw new CollectorLeaseLostError();
+          const owned = await (options.serializeWrite
+            ? options.serializeWrite(renew)
+            : renew());
+          if (!owned) throw new CollectorLeaseLostError();
         } catch (error) {
           controller.abort(
             error instanceof CollectorLeaseLostError

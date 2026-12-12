@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { makeSeed } from "../../lib/seed";
 import { DEFAULT_FILTERS, type Listing } from "../../lib/types";
 import { buildSearchCatalog } from "../../server/snapshot-catalog";
+import { growthListings } from "../../scripts/snapshot-growth";
 
 const hash = (body: string | Buffer) =>
   createHash("sha256").update(body).digest("hex");
@@ -22,7 +23,7 @@ const listings = makeSeed()
     vesselId: null,
     isSample: false,
     status: "active" as const,
-    photos: ["/photos/fishing.jpg"],
+    photos: ["/photos/fishing.jpg", "/photos/bowrider.jpg"],
     price: 25000 + index * 10000,
     fieldProvenance: {
       length: [
@@ -208,11 +209,22 @@ test("the versioned catalog defers evidence reads and hydrates history on demand
   const built = await catalogFixtureRoutes(page, baseURL!);
   const requested: string[] = [];
   page.on("request", (request) => requested.push(request.url()));
-  await page.goto(browseURL(baseURL!, { ...DEFAULT_FILTERS, q: "Atlas" }));
+  await page.goto(
+    browseURL(baseURL!, {
+      ...DEFAULT_FILTERS,
+      q: "Atlas",
+      criteria: { photoCount: { min: 2 } },
+    }),
+  );
   await expect(page.locator(".mode-banner")).toContainText(
     "Snapshot workspace",
   );
   await expect(page.locator(".boat-card")).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () => performance.getEntriesByName("boatscout:listing-validate").length,
+    ),
+  ).toBe(0);
   expect(requested).toContain(new URL(built.reference.path, baseURL!).href);
   expect(
     requested.some(
@@ -227,6 +239,12 @@ test("the versioned catalog defers evidence reads and hydrates history on demand
       () => requested.filter((url) => url.includes("/catalog-details/")).length,
     )
     .toBe(1);
+  await dialog.getByRole("button", { name: "Next photo" }).click();
+  await expect(dialog.getByText("2 / 2", { exact: true })).toBeVisible();
+  await expect(dialog.locator(".detail-gallery img")).toHaveAttribute(
+    "src",
+    /\/photos\/bowrider\.jpg$/,
+  );
   await dialog
     .getByText("Specification sources and observation history", { exact: true })
     .click();
@@ -291,6 +309,9 @@ test("merging a browser import preserves all evidence from an unhydrated catalog
       (listing: Listing) => listing.id === original.id,
     );
     expect(retained.fieldProvenance).toEqual(original.fieldProvenance);
+    expect(retained.photos).toEqual(original.photos);
+    expect(retained.sourceListingId).toBe(original.sourceListingId);
+    expect(retained).not.toHaveProperty("catalogPhotoCount");
     expect(retained.firstSeenAt).toBe(original.firstSeenAt);
     expect(retained.lastSeenAt).toBe(original.lastSeenAt);
   }
@@ -401,22 +422,7 @@ test("browser benchmarks compare full and lazy startup on current and larger inv
   const originalBody = (await response.body()).toString();
   const original: { generatedAt?: string; listings: Listing[] } =
     JSON.parse(originalBody);
-  const targetCount = Math.ceil(original.listings.length * 1.25);
-  const larger = Array.from({ length: targetCount }, (_, index) => {
-    const listing = original.listings[index % original.listings.length];
-    const generation = Math.floor(index / original.listings.length);
-    return {
-      ...listing,
-      id: `benchmark-${index}`,
-      sourceListingId: `benchmark-${index}`,
-      groupId: listing.groupId
-        ? `${listing.groupId}-benchmark-${generation}`
-        : null,
-      vesselId: listing.vesselId
-        ? `${listing.vesselId}-benchmark-${generation}`
-        : null,
-    };
-  });
+  const larger = growthListings(original.listings);
   const cases = [
     { name: "current", body: originalBody },
     {
@@ -435,18 +441,7 @@ test("browser benchmarks compare full and lazy startup on current and larger inv
       snapshot.listings.find((listing) => listing.status === "active") ||
       snapshot.listings[0];
     const token = active.title.match(/[A-Za-z]{3,}/)?.[0] || active.title;
-    let built: ReturnType<typeof buildSearchCatalog>;
-    try {
-      built = buildSearchCatalog(input.body);
-    } catch (error) {
-      if (input.name === "current") throw error;
-      metrics.push({
-        sample: input.name,
-        count: snapshot.listings.length,
-        unsupported: (error as Error).message,
-      });
-      continue;
-    }
+    const built = buildSearchCatalog(input.body);
     for (const lazy of [false, true]) {
       await page.unrouteAll();
       const requested: string[] = [];

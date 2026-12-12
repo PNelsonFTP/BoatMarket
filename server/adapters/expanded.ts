@@ -1,45 +1,96 @@
+import { nonTargetType } from "../../lib/boat-screen";
+import { ambiguousPower, prosePower } from "./installed-power";
 import * as cheerio from "cheerio";
 import type { Listing } from "../../lib/types";
-import type { SourceConfig } from "./types";
+import type { CardObserver, SourceConfig } from "./types";
+import { matchCraigslistCards } from "./craigslist-cards";
 import { normalizeListing, parseLengthFeet, parseNumber } from "./normalize";
 import { enginePower } from "./regional";
 
 const clean = (v: string) => v.replace(/\s+/g, " ").trim();
 const textOnly = (v: unknown) => clean(cheerio.load(String(v || "")).text());
 const money = (v: string) =>
-  parseNumber(v.match(/\$\s*[\d,]+(?:\.\d{2})?/)?.[0]);
+  /(?:\/\s*mo|per month|monthly|call for quote)/i.test(v)
+    ? null
+    : parseNumber(v.match(/\$\s*[\d,]+(?:\.\d{2})?/)?.[0]);
 const lengthInText = (v: string) =>
   parseLengthFeet(
     v.match(
-      /\b\d{1,2}(?:\.\d+)?\s*(?:ft\b|feet\b|foot\b|[’′'])(?:\s*\d{1,2}\s*(?:in\b|[”″"]))?/i,
+      /\b\d{1,2}(?:\.\d+)?\s*(?:ft\b|feet\b|foot\b|[’′'])(?:\s*\d{1,2}\s*(?:in\b|[”″"]|(?=\s|$)))?/i,
     )?.[0],
   );
-function advertisedMotor(description: string) {
+function advertisedMotor(description: string, title: string) {
   if (
     /\b(?:no (?:motor|engine)|(?:motor|engine|I\/O) (?:has been |was )?removed)\b/i.test(
       description,
     )
   )
     return 0;
-  const text = description.replace(
-    /[^.!?]*(?:maximum horsepower|max(?:imum)? hp|rated for|capacity rating|trolling motor)[^.!?]*[.!?]?/gi,
-    " ",
-  );
+  // Separate a named main motor from unrelated accessory clauses before
+  // rejecting alternatives. Never split a choice between two motors on "or".
+  const text = description
+    .replace(/\bPropulsion & Trolling:\s*Primary:/gi, " Primary:")
+    .replace(/,\s+and\s+[^,.!]{0,20}trolling\b/gi, ". Trolling")
+    .replace(
+      /\/\s*No electronics or trolling motor\b/gi,
+      ". No electronics or trolling motor",
+    )
+    .replace(
+      /\b(\d{3}\s*HP\s+(?:Mercury|Yamaha|Honda)\b[^.!?]{0,20})\s+\d\.\d\s*HP\b(?=[^.!?]{0,35}\bkicker\b)/gi,
+      "$1. Kicker ",
+    )
+    .split(/(?:[.!?;]\s+|[\r\n]+)/)
+    .filter((line) => !ambiguousPower(line))
+    .join(". ")
+    .replace(
+      /[^.!?]*(?:maximum horsepower|max(?:imum)? hp|rated for|capacity rating|trolling motor)[^.!?]*[.!?]?/gi,
+      " ",
+    );
+  if (
+    new Set([...text.matchAll(/(?<![.\d])(\d{2,3})\s*hp\b/gi)].map((m) => m[1]))
+      .size > 1
+  )
+    return null;
+  const corroborated = title
+    .replace(/\bh\.p\.?/gi, "hp")
+    .match(
+      /\b(\d{3})\s*hp\s+(Mercury|Yamaha|Honda|Suzuki|Evinrude|Johnson)\b/i,
+    );
+  if (corroborated && !ambiguousPower(title)) {
+    const ratings = [
+      ...description.matchAll(/(?<![.\d])(\d{2,3})\s*hp\b\s*(\w*)/gi),
+    ];
+    if (
+      ratings.length === 1 &&
+      ratings[0][1] === corroborated[1] &&
+      ratings[0][2].toLowerCase() === corroborated[2].toLowerCase() &&
+      !ambiguousPower(
+        description.slice(
+          Math.max(0, ratings[0].index! - 30),
+          ratings[0].index! + 24,
+        ),
+      )
+    )
+      return Number(corroborated[1]);
+  }
   const engine = text.match(
     /\b(Mercury|Yamaha|Suzuki|Honda|Evinrude|Johnson)\s+(?:(?:Pro\s*XS|Verado|Fourstroke|Vmax|SHO)\s*)*(?:VF|DF|F)?\d{2,3}(?![\d.])[^.!?]{0,35}/i,
   )?.[0];
   return (
     (engine ? enginePower(engine) : null) ??
     enginePower("", text) ??
-    parseNumber(text.match(/\b(\d{2,3})\s*hp\b/i)?.[1])
+    prosePower(text)
   );
 }
 const boatCategory = (v: string) =>
-  /\b(?:personal\s+watercraft|pwc|jet[\s-]*skis?|wave[\s-]*runners?)\b/i.test(v)
+  nonTargetType(v) ??
+  (/\b(?:personal\s+watercraft|pwc|jet[\s-]*skis?|wave[\s-]*runners?)\b/i.test(
+    v,
+  )
     ? "PWC"
     : /pontoon|tritoon/i.test(v)
       ? "Pontoon"
-      : /ski|wake|surf|MasterCraft|Nautique|Malibu|Supra|Moomba|(?<![a-z])Tige(?![a-z])|Centurion|Axis/i.test(
+      : /\b(?:ski|skiing|wake|wakeboard|wakesurf|surf)\b|MasterCraft|Nautique|Malibu|Supra|Moomba|(?<![a-z])Tige(?![a-z])|Centurion|Axis/i.test(
             v,
           )
         ? "Ski / wake / surf"
@@ -51,7 +102,7 @@ const boatCategory = (v: string) =>
             ? "Deep-V / multi-species"
             : /bowrider|runabout/i.test(v)
               ? "Bowrider"
-              : null;
+              : null);
 
 // Dealer Spike's summary JSON-LD omits URLs, IDs, length and motor data.
 // Read the visible inventory cards so every physical inventory record survives.
@@ -151,7 +202,8 @@ export function dealerSpike(
           description: [engine, description].filter(Boolean).join(". "),
           photos,
           length: p["loa (length)"] || p.length,
-          horsepower: parseNumber(p["engine power"]) ?? enginePower(engine),
+          horsepower:
+            parseNumber(p["engine power"]) ?? enginePower(engine, description),
           engineHours: p["engine hours"] || p.hours,
           city,
           state,
@@ -357,77 +409,43 @@ export function craigslistExpanded(
   html: string,
   url: string,
   config: SourceConfig,
+  onCard?: CardObserver,
 ): Listing[] | null {
   const $ = cheerio.load(html);
   if ($("#ld_searchpage_results").length) {
-    const data = JSON.parse($("#ld_searchpage_results").text());
-    const cards = $(".cl-static-search-result").toArray();
-    const remaining = [...(data.itemListElement || [])];
-    return cards.flatMap((el) => {
-      const card = $(el),
-        title = clean(card.find(".title").text());
-      const link = card.find("a[href]").attr("href");
-      // The HTML includes extra ads, so JSON-LD positions are not DOM positions.
-      // Join by title, asking price and locality, consuming each match once.
-      const cardPrice = money(card.find(".price").text());
-      const city = clean(card.find(".location").text());
-      const candidates = remaining
-        .map((entry: any, index: number) => ({ entry, index }))
-        .filter(
-          ({ entry }) =>
-            clean(entry.item.name) === title &&
-            (cardPrice == null ||
-              Number(entry.item.offers?.price) === cardPrice),
-        );
-      const local = candidates.find(
-        ({ entry }) =>
-          city &&
-          clean(
-            entry.item.offers?.availableAtOrFrom?.address?.addressLocality ||
-              "",
-          ).toLowerCase() === city.toLowerCase(),
-      );
-      const index =
-        local?.index ?? (candidates.length === 1 ? candidates[0].index : -1);
-      if (!link || !title || index < 0) return [];
-      const item = remaining.splice(index, 1)[0].item;
-      if (
-        /\b(?:wanted|want to buy|we buy|clearance|storage|winteriz|boat lift|boat trailer winch|boat motor|outboard motor|marine clean|boat parts)\b/i.test(
-          title,
-        ) &&
-        !/with|w\//i.test(title)
-      )
-        return [];
-      const offer = item.offers || {},
-        place = offer.availableAtOrFrom || {};
-      return [
-        normalizeListing(
-          {
-            title,
-            url: link,
-            price: Number(offer.price) > 1 ? offer.price : null,
-            photos: item.image,
-            city: place.address?.addressLocality,
-            state: place.address?.addressRegion,
-            lat: place.geo?.latitude,
-            lng: place.geo?.longitude,
-            description: item.description,
-            length: lengthInText(title),
-            horsepower: title.match(/\b(\d{2,3})\s*hp\b/i)?.[1],
-            category: boatCategory(title),
-            specs: {
-              locationPrecision: "approximate",
-              locationSource: "Seller-advertised Craigslist map pin",
-              ...(place.address?.postalCode
-                ? { postalCode: place.address.postalCode }
-                : {}),
+    return matchCraigslistCards($, url, onCard).flatMap(
+      ({ title, link, item }) => {
+        const offer = item.offers || {},
+          place = offer.availableAtOrFrom || {};
+        return [
+          normalizeListing(
+            {
+              title,
+              url: link,
+              price: Number(offer.price) > 1 ? offer.price : null,
+              photos: item.image,
+              city: place.address?.addressLocality,
+              state: place.address?.addressRegion,
+              lat: place.geo?.latitude,
+              lng: place.geo?.longitude,
+              description: item.description,
+              length: lengthInText(title),
+              horsepower: title.match(/\b(\d{2,3})\s*hp\b/i)?.[1],
+              category: boatCategory(title),
+              specs: {
+                locationPrecision: "approximate",
+                locationSource: "Seller-advertised Craigslist map pin",
+                ...(place.address?.postalCode
+                  ? { postalCode: place.address.postalCode }
+                  : {}),
+              },
             },
-          },
-          config.name,
-          url,
-        ),
-      ];
-    });
+            config.name,
+            url,
+          ),
+        ];
+      },
+    );
   }
   if (!$("#postingbody").length) return null;
   const title = clean($("#titletextonly").text()),
@@ -451,6 +469,7 @@ export function craigslistExpanded(
     );
   });
   const map = $("#map");
+  const horsepower = advertisedMotor(description, title);
   return [
     normalizeListing(
       {
@@ -462,14 +481,14 @@ export function craigslistExpanded(
         model: p["model name / number"],
         condition: p.condition,
         length: p["length overall (loa)"] || p.length || lengthInText(title),
-        horsepower: advertisedMotor(description),
+        horsepower,
         engineHours: p["engine hours (total)"] || p["engine hours"],
         lat: map.attr("data-latitude"),
         lng: map.attr("data-longitude"),
         photos: $("a.thumb[href]")
           .map((_, e) => $(e).attr("href")!)
           .get(),
-        category: boatCategory(p["boat type"] || title),
+        category: nonTargetType(title) ?? boatCategory(p["boat type"] || title),
         sellerType: /by dealer/i.test($("title").text())
           ? "Dealer"
           : /by owner/i.test($("title").text())
@@ -481,7 +500,7 @@ export function craigslistExpanded(
           ...(p["propulsion type"]
             ? { advertisedPropulsion: p["propulsion type"] }
             : {}),
-          ...(advertisedMotor(description) === 0
+          ...(horsepower === 0
             ? { powerWarning: "Listing states the motor is absent or removed." }
             : {}),
         },

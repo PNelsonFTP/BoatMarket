@@ -1,3 +1,4 @@
+import { ambiguousPower, prosePower } from "./installed-power";
 import * as cheerio from "cheerio";
 import type { Listing } from "../../lib/types";
 import type { SourceConfig } from "./types";
@@ -30,24 +31,41 @@ function place(text: string) {
 // Only read explicit HP or a rated outboard model. Engine displacement and model
 // numbers such as Ilmor 6.0 / PCM 409 must never become asserted horsepower.
 export function enginePower(engine: string, description = ""): number | null {
+  if (ambiguousPower(engine)) return null;
+  if (
+    new Set(
+      [...engine.matchAll(/\b(\d{2,3})\s*(?:hp|horsepower)\b/gi)].map(
+        (m) => m[1],
+      ),
+    ).size > 1
+  )
+    return null;
   const explicit = engine.match(/\b(\d{2,3})\s*(?:hp|horsepower)\b/i);
-  if (explicit) return Number(explicit[1]);
+
   const outboard =
     engine.match(
       /\b(?:Mercury|Yamaha|Suzuki|Honda|Evinrude|Johnson)\s+(?:(?:Pro\s*XS|Verado|Fourstroke|Vmax|SHO)\s*)*(?:VF|DF|F)?(\d{2,3})(?![\d.])/i,
     ) ||
     engine.match(/^(?:VF|DF|F)(\d{2,3})[A-Z]*/i) ||
     engine.match(/^(\d{2,3})\s+(?:Pro\s*XS|Verado|SHO|Fourstroke)\b/i);
+  if (explicit && outboard && explicit[1] !== outboard[1]) return null;
+  if (explicit) return Number(explicit[1]);
   if (outboard) return Number(outboard[1]);
   const installed = description
+    .split(/(?:[.!?;]\s+|[\r\n]+)/)
+    .filter((line) => !ambiguousPower(line))
+    .join(". ")
     .slice(0, 450)
     .match(
       /(?:powered by|with)\s+(?:an?\s+)?(?:20\d{2}\s+)?((?:Mercury|Yamaha|Suzuki|Honda|Evinrude|Johnson)\s+[^.!\n]{1,60})/i,
     );
-  return installed ? enginePower(installed[1]) : null;
+  return (
+    (installed ? enginePower(installed[1]) : null) ?? prosePower(description)
+  );
 }
 function salePrice(text: string) {
   // Do not parse phone numbers, monthly payments, or a quote CTA as a price.
+  if (/(?:\/\s*mo|per month|monthly|call for quote)/i.test(text)) return null;
   const prices = [...text.matchAll(/\$\s*([\d,]+(?:\.\d{2})?)/g)].map((m) =>
     Number(m[1].replace(/,/g, "")),
   );

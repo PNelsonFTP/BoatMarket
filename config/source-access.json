@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Latest dated access checks are September 8, 2026 where stated; remaining entries retain their own observation dates. Restricted and untested sources are not zero-inventory claims.",
+  "note": "Each entry records its own observation date. Restricted and untested sources do not imply zero available boats.",
   "sources": [
     {
       "name": "Boat Trader",
@@ -94,18 +94,25 @@
       "nextAction": "Require current availability evidence and stable inventory discovery."
     },
     {
+      "name": "Gordy’s Marine",
+      "status": "configured",
+      "observedOn": "2026-12-12",
+      "observation": "Robots permitted the canonical https://gordysboats.com/boats/ page. HTTP 200 returned 54 published cards, 54 prices and mapped dealer branches, 53 lengths and no confirmed horsepower. No pagination links were present.",
+      "nextAction": "Verify exact dimensions, installed power and availability. Reconcile legacy HINs before counting new vessels."
+    },
+    {
       "name": "Boat Works, Keyesport IL",
       "status": "wider-region",
-      "observedOn": "2026-09-08",
-      "observation": "Robots, inventory and detail HTTP 200. Fixture-tested adapter parses 18 boats from 33 items; 9 report length <=21 ft and >=200 hp, including Phoenix, Nitro, Ranger and Skeeter. Location outside core area; city cache pending.",
-      "nextAction": "Disabled wider-region profile is ready to enable deliberately; use listing-specific length/engine verification before travelling."
+      "observedOn": "2026-12-12",
+      "observation": "Robots and inventory HTTP 200. The preview found 18 ads, 14 reported lengths and nine ads with length <=21 ft and >=200 hp. No branch coordinates were available in the local location cache.",
+      "nextAction": "Keep disabled until the wider search is selected and branch location is reviewed."
     },
     {
       "name": "The Boat Center, Chippewa Falls WI / Minnesota",
       "status": "wider-region",
-      "observedOn": "2026-09-08",
-      "observation": "Robots and first 2 inventory pages HTTP 200. Fixture-tested adapter parses 20 stock ads in this sample; page links expose 14 pages. Known engine power and branch state retained; summary lengths mostly unknown; incoming stock labeled.",
-      "nextAction": "Disabled wider-region profile supports bounded linked pagination; enable only for wider search. Detail-length enrichment and current onsite availability remain source gaps."
+      "observedOn": "2026-12-12",
+      "observation": "Robots and inventory HTTP 200. The first page contained ten boats, ten power ratings, no lengths and two mapped locations. Pagination links reached page 16.",
+      "nextAction": "Keep disabled until wider coverage is selected. Confirm branch location, lengths and incoming status."
     },
     {
       "name": "Facebook Marketplace",

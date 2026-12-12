@@ -55,7 +55,10 @@ export type RefreshSession = {
   maxPasses: number;
   maxSourceAttempts: number;
   sources: SourceConfig[];
-  options: Pick<RefreshOptions, "cacheMaxAgeHours" | "geocode" | "target">;
+  options: Pick<
+    RefreshOptions,
+    "cacheMaxAgeHours" | "geocode" | "target" | "incremental"
+  >;
   passes: SessionPass[];
   errors: string[];
   reportPath: string;
@@ -215,7 +218,13 @@ export function sessionPreview(session: RefreshSession, now = Date.now()) {
         ? []
         : (accepted?.eligibleDetailUrls ?? []);
     const remaining = eligible.filter((url) => !successes.has(url));
+    const countRemaining = (
+      status: NonNullable<SourceMetrics["detailResults"]>[number]["status"],
+    ) =>
+      remaining.filter((url) => detailResults.get(url)?.status === status)
+        .length;
     const retryableDetails = remaining.filter((url) => {
+      if (latest?.detailPause) return false;
       const result = detailResults.get(url);
       if (result?.nextAttemptAt && Date.parse(result.nextAttemptAt) > now)
         return false;
@@ -303,6 +312,11 @@ export function sessionPreview(session: RefreshSession, now = Date.now()) {
         eligible: eligible.length,
         succeeded: eligible.filter((url) => successes.has(url)).length,
         remaining: remaining.length,
+        retained: countRemaining("retained"),
+        paused: countRemaining("paused"),
+        deferred: countRemaining("deferred"),
+        failed: countRemaining("failed"),
+        backoff: countRemaining("backoff"),
         retryableNow: retryableDetails.length,
         remainingUrls: remaining,
         retryableUrls: retryableDetails,
@@ -321,6 +335,7 @@ export function sessionPreview(session: RefreshSession, now = Date.now()) {
       failures: latest?.failures ?? [],
       complete,
       canContinue:
+        !latest?.detailPause &&
         attempts < session.maxSourceAttempts &&
         (inventoryRetryable ||
           (latest?.inventory?.accepted === true &&
@@ -332,6 +347,7 @@ export function sessionPreview(session: RefreshSession, now = Date.now()) {
         ...new Set(
           [
             ...inventoryReasons,
+            ...(latest?.detailPause ? [latest.detailPause.reason] : []),
             ...remaining
               .map((url) => detailResults.get(url)?.reason)
               .filter((reason): reason is FailureReason => !!reason),
@@ -350,6 +366,7 @@ export function sessionPreview(session: RefreshSession, now = Date.now()) {
   ).length;
   return {
     sessionId: session.sessionId,
+    incremental: !!session.options.incremental,
     status: session.status,
     startedAt: session.startedAt,
     updatedAt: session.updatedAt,
@@ -450,6 +467,7 @@ export async function startRefreshSession(
     maxSourceAttempts?: number;
     signal?: AbortSignal;
     cacheMaxAgeHours?: number;
+    incremental?: boolean;
     geocode?: boolean;
     target?: string;
     deferFirstPass?: boolean;
@@ -523,6 +541,7 @@ export async function startRefreshSession(
     sources,
     options: {
       cacheMaxAgeHours: options.cacheMaxAgeHours,
+      incremental: options.incremental,
       geocode: options.geocode,
       target: options.target,
     },
@@ -727,17 +746,17 @@ export async function finalizeRefreshSession(
           sessionAggregate: true,
           detailPagesEligible: coverage.details.eligible,
           detailPagesSucceeded: coverage.details.succeeded,
-          detailPagesAttempted: coverage.details.results.filter(
-            (result) =>
-              result.status === "succeeded" || result.status === "failed",
-          ).length,
-          detailPagesFailed: coverage.details.results.filter(
-            (result) =>
-              result.status === "failed" &&
-              coverage.details.remainingUrls.includes(result.url),
-          ).length,
-          detailPagesDeferred: coverage.details.remaining,
-          detailPagesSkippedLimit: coverage.details.remaining,
+          detailPagesAttempted:
+            coverage.details.succeeded + coverage.details.failed,
+          detailPagesFailed: coverage.details.failed,
+          detailPagesRetained: coverage.details.retained,
+          detailPagesPaused: coverage.details.paused,
+          detailPagesBackoff: coverage.details.backoff,
+          detailPagesDeferred: coverage.details.deferred,
+          detailPagesSkippedLimit:
+            (source.detailPolicy ?? "complete") === "complete"
+              ? coverage.details.deferred + coverage.details.backoff
+              : 0,
           detailResults: coverage.details.results,
           cacheHits: coverage.observations.cacheOnly,
           fetchedPages: coverage.observations.fetched,
@@ -937,6 +956,7 @@ export function registerRefreshSessionRoutes(app: FastifyInstance) {
           .array(z.string().regex(/^[a-z0-9-]{1,80}$/))
           .max(50)
           .optional(),
+        incremental: z.boolean().optional(),
         maxPasses: z.number().int().min(1).max(10).optional(),
         maxSourceAttempts: z.number().int().min(1).max(10).optional(),
       })
@@ -947,13 +967,11 @@ export function registerRefreshSessionRoutes(app: FastifyInstance) {
     void continueRefreshSession(sessionId).catch((error) =>
       recordFailure(sessionId, error).catch(() => {}),
     );
-    return reply
-      .code(202)
-      .send({
-        sessionId,
-        message:
-          "Refresh session queued; collection passes preserve the current website until finalization",
-      });
+    return reply.code(202).send({
+      sessionId,
+      message:
+        "Refresh session queued; collection passes preserve the current website until finalization",
+    });
   });
   app.post(
     "/api/admin/refresh-sessions/:id/continue",
@@ -962,22 +980,18 @@ export function registerRefreshSessionRoutes(app: FastifyInstance) {
       const session = await readRefreshSession(id);
       await checkedSources(session, {});
       if (!sessionPreview(session).canContinue)
-        return reply
-          .code(409)
-          .send({
-            error:
-              "No eligible continuation now; inspect policy failures, retry backoff and pass limits",
-          });
+        return reply.code(409).send({
+          error:
+            "No eligible continuation now; inspect policy failures, retry backoff and pass limits",
+        });
       void continueRefreshSession(id).catch((error) =>
         recordFailure(id, error).catch(() => {}),
       );
-      return reply
-        .code(202)
-        .send({
-          sessionId: id,
-          message:
-            "Bounded continuation queued; denied and rate-limited sources are not blindly retried",
-        });
+      return reply.code(202).send({
+        sessionId: id,
+        message:
+          "Bounded continuation queued; denied and rate-limited sources are not blindly retried",
+      });
     },
   );
   app.post(
@@ -992,28 +1006,22 @@ export function registerRefreshSessionRoutes(app: FastifyInstance) {
         .parse(request.body ?? {});
       const preview = sessionPreview(session);
       if (!preview.readyForCompleteExport && !options.allowPartial)
-        return reply
-          .code(409)
-          .send({
-            error:
-              "Session is partial; review coverage and explicitly select partial finalization",
-          });
+        return reply.code(409).send({
+          error:
+            "Session is partial; review coverage and explicitly select partial finalization",
+        });
       if (!preview.sources.some((source) => source.latestInventory?.accepted))
-        return reply
-          .code(409)
-          .send({
-            error: "No accepted inventory in this session; website preserved",
-          });
+        return reply.code(409).send({
+          error: "No accepted inventory in this session; website preserved",
+        });
       void finalizeRefreshSession(id, options).catch((error) =>
         recordFailure(id, error).catch(() => {}),
       );
-      return reply
-        .code(202)
-        .send({
-          sessionId: id,
-          message:
-            "Session finalization queued; inspect the final report for activation or preserved-snapshot errors",
-        });
+      return reply.code(202).send({
+        sessionId: id,
+        message:
+          "Session finalization queued; inspect the final report for activation or preserved-snapshot errors",
+      });
     },
   );
 }
