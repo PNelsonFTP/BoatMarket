@@ -2,7 +2,7 @@
 
 The December 11 scan observed **1,242 ads** and retained 1,882 with earlier dates. Of **3,124 ads**, **1,387 are active**, 22 are marked sold and 1,715 are stale. Since December 8, Craigslist added 19 ads and OnlyInboards added four. Four prices fell. All 67 status changes were active ads reaching the 14-day stale threshold. Ads can include reposts and cross-listings.
 
-The exact reviewed snapshot is staged locally for publication. The public site remains on its previous release until the reviewed Pages workflow and public verification complete.
+The reviewed snapshot is live on the [public website](https://pnelsonftp.github.io/BoatMarket/). Deployment succeeded and public hash/catalog/build verification completed at **2026-12-12T01:16:27.446Z**. Desktop/mobile website checks are recorded in [VALIDATION.md](VALIDATION.md).
 
 Verified backups protect the earlier data and every collection pass. The snapshot preserves the original partial outcome and capture dates. Lake Holiday search presets, source access policies, duplicate-review decisions, application source, dependency versions and all three approved source SBOM hashes are unchanged. The existing compact catalog omits only top-level null values restored by schema defaults, preserving zero values, nested evidence, canonical snapshots and historical catalog verification. The unchanged 8 MiB publication limit and the 25% growth benchmark are checked separately before publication; search partitioning remains future work. The site includes the October 21 engineering improvements, including the smaller search catalog, on-demand evidence, import fixes and grouping-basis counts.
 

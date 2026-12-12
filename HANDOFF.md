@@ -6,7 +6,7 @@ The December 11 scan observed **1,242 ads** and retained 1,882 with earlier date
 
 Ten of 12 inventories passed review. Nine sources completed all planned checks. Of 290 eligible details, 270 succeeded, including all 163 on OnlyInboards across two passes. Miller’s supplied 20 summaries and challenged all 20 detail requests. Huber’s returned HTTP 403 and Gordy’s redirected to a different origin. The collector preserved older evidence dates and exhausted eligible retries.
 
-The reviewed snapshot is ready for deployment. Public verification is pending.
+[GitHub Pages](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48905739784) deployed commit `cd27722b9975be29033a80e63c68ec219425ceda`. Public verification at 2026-12-12T01:16:27.446Z matched the reviewed snapshot, catalog, 41 evidence files, application and SBOM hashes, and workflow identity. Desktop and mobile checks confirmed 71 nearby picks, 19 fishing matches and 43 MasterCraft or peer matches. The root build and live site each passed all 12 production browser checks. [Hosted validation](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48905727582) passed all four jobs by 2026-12-12T00:34:25Z, including Windows, Ubuntu and both container checks.
 
 See [the scan report](LIVE_DATA.md) and [validation record](VALIDATION.md). Private receipts are in `data/refresh-2026-12-11/`.
 

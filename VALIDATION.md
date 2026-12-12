@@ -10,7 +10,7 @@ The privacy review flagged 154 ads with possible contact details. The comparison
 
 Type checking and 319 tests across 45 files passed with one platform skip. The local Pages build matched the approved snapshot and passed all 12 production browser checks. The 3,124-ad catalog uses 6,928,024 bytes with 41 detail files. At 25% growth, 3,905 ads require 8,075,377 bytes with 51 detail files, leaving 313,231 bytes below the 8 MiB limit. Field and filter comparisons passed for both sizes. The limit blocked the 10,000-ad simulation as intended.
 
-The reviewed snapshot is ready for deployment. Public verification is pending.
+[GitHub Pages](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48905739784) deployed commit `cd27722b9975be29033a80e63c68ec219425ceda`. Public verification at 2026-12-12T01:16:27.446Z matched the reviewed snapshot, catalog, 41 evidence files, application and SBOM hashes, and workflow identity. Desktop and mobile checks confirmed 71 nearby picks, 19 fishing matches and 43 MasterCraft or peer matches. The root build and live site each passed all 12 production browser checks. [Hosted validation](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48905727582) passed all four jobs by 2026-12-12T00:34:25Z, including Windows, Ubuntu and both container checks.
 
 ## December 8 refresh and publication
 

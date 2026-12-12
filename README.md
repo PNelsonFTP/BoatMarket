@@ -1,6 +1,6 @@
 # BoatScout
 
-[BoatMarket](https://pnelsonftp.github.io/BoatMarket/) — **December 11 inventory** includes **1,387 active ads** out of 3,124 retained, with **23 newly indexed ads** and **four price drops** since December 8. Local review complete. Deployment pending. See [the scan report](LIVE_DATA.md) for coverage gaps.
+[BoatMarket](https://pnelsonftp.github.io/BoatMarket/) — **December 11 inventory** includes **1,387 active ads** out of 3,124 retained, with **23 newly indexed ads** and **four price drops** since December 8. Published and verified. See [the scan report](LIVE_DATA.md) for coverage gaps.
 
 A boat-search workspace with a GitHub Pages website and an authenticated local backend. Search, save, compare, map, track prices, and monitor boat listings across configured sources.
 
