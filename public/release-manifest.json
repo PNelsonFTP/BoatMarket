@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "createdAt": "2026-12-11T22:30:50.508Z",
+  "createdAt": "2026-12-12T18:45:10.553Z",
   "snapshotHash": "533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080",
   "snapshotBytes": 32956974,
   "listings": 3124,
-  "sourceHash": "8fbb7611cb5b647d1eefda29714f7e242b146e1996cd958fb674b88fad688b48",
-  "sourceCommit": "98b26d588da56253f26dbb5f689a73547c848283",
+  "sourceHash": "7f6b3d54353cea6ec20ea0ffa2e463fa349f1b0547b554941d45462974a38a78",
+  "sourceCommit": "19e59f99dc49baf321ab59ad006943b54ef72717",
   "packageLockHash": "07da22e2a6a002c0c9ea2c2836257d28d4c60b011439f5d645f8c57ec173b15e",
   "sboms": [
     {
       "path": "sbom/boatscout-production.cdx.json",
-      "sha256": "c8a2c650b1a6490e889b434b60eb02e7102480f36c2abd579c179bb714f4735a"
+      "sha256": "3e91260d293df7bb9eb21a3d9e3d06ae06e07b8585cb4d0eb8f5ba4dbc35f13d"
     },
     {
       "path": "sbom/boatscout-full-required.cdx.json",
-      "sha256": "421d62e0769151a35e133ae0410eb569b519443d1551539c7c6bf218b19de768"
+      "sha256": "fdf7ef3877ebf95abc0f9280361b31067661e5d008e8a0ac7f0c245c4fb74120"
     },
     {
       "path": "sbom/boatscout-all-platforms.cdx.json",
-      "sha256": "f130cd4b0dd6d9db34c2b95b3bd5d384bb28eeab6cacce5e91810937a6cc600e"
+      "sha256": "1427c225061cb040ce770e541d1de301908284c9f97d3f9c4d0ccc6e7ee24641"
     }
   ],
   "quality": {
@@ -190,8 +190,8 @@
     }
   },
   "approval": {
-    "reviewHash": "e08de668c57a285e9d07e3dc428a47f78e9b60e27c5ad04027e51339795579cc",
-    "reviewedAt": "2026-12-11T22:31:40.184Z",
+    "reviewHash": "800fdff07250ac0f96cdc3c0c2eaca377614c2bb0013237d3adfb5c51e90ca09",
+    "reviewedAt": "2026-12-12T18:45:16.371Z",
     "privacyReviewed": true,
     "acceptedWarnings": true
   },

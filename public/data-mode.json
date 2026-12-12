@@ -2,11 +2,11 @@
   "snapshot": true,
   "path": "snapshots/533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080.json",
   "sha256": "533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080",
-  "activationId": "55667430-5b10-42e7-9257-4111db322e24",
+  "activationId": "c3450699-9a0f-4865-af1c-b97655776e69",
   "catalog": {
-    "version": 1,
-    "path": "catalogs/a87339afab4de743f15ee259feafaf4ef56a4dfb29c8108852136caefab0b4e7.json",
-    "sha256": "a87339afab4de743f15ee259feafaf4ef56a4dfb29c8108852136caefab0b4e7",
+    "version": 2,
+    "path": "catalogs/4f497189d939a736db1b844c151335b0991a798ad647f07f04ce2f901c265854.json",
+    "sha256": "4f497189d939a736db1b844c151335b0991a798ad647f07f04ce2f901c265854",
     "snapshotHash": "533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080"
   }
 }

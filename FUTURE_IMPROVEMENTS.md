@@ -1,5 +1,13 @@
 # Future improvements and remaining limitations
 
+## December 12 priorities after items 1–12
+
+- Triage [24 full and 18 production dependency findings](SBOM.md#fresh-vulnerability-checks), starting with the critical Next.js finding. Rebuild and verify both export paths after reviewed upgrades.
+- Validate full and incremental wall time on comparable permitted live scans. Reconcile the first new Gordy’s run and review Craigslist ambiguities. Keep blocked sources visible. Extend exact model-year references with dated evidence. Partition search before approaching the measured 10,000-record refusal.
+- [December review items 13–16](IMPROVEMENT_REVIEW_2026-12-12.md) remain open. Prioritize confirmed-vessel alerts and duplicate review, indexed local reads, seller/boat map parity, then opt-in fresh-match notifications on partial runs.
+
+Earlier lists below record historical status. The [delivery report](IMPLEMENTATION_2026-12-12.md) supersedes their collector and catalog recommendations where they overlap.
+
 ## December 11 priorities
 
 - Pause detail collection after repeated access challenges at Miller’s. Review approved access for Huber’s and test the canonical URL, parser and pagination for Gordy’s before changing the source. See [coverage](SOURCE_COVERAGE.md).

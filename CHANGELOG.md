@@ -1,5 +1,9 @@
 # BoatScout delivery history
 
+## December 12, 2026 — Search and collection
+
+[Implemented review items 1–12](IMPLEMENTATION_2026-12-12.md). Added shared make aliases, relevance search, buyer filters, conflict review and private quotes. Reduced catalog bytes and repeated search work. Added two-origin scheduling, incremental detail rotation, challenge pauses, private source diagnostics and the Gordy’s canonical adapter. Rebuilt the reviewed catalog on unchanged December 11 data and regenerated source SBOMs. No deployment or dependency changes.
+
 ## December 11, 2026 — Inventory refresh
 
 The December 11 scan observed **1,242 ads** and retained 1,882 with earlier dates. Of **3,124 ads**, **1,387 are active**, 22 are marked sold and 1,715 are stale. Since December 8, Craigslist added 19 ads and OnlyInboards added four. Four prices fell. All 67 status changes were active ads reaching the 14-day stale threshold.

@@ -1,5 +1,7 @@
 # BoatScout software bill of materials
 
+**December 12 engineering update.** Regenerated all three CycloneDX 1.5 inventories, lock evidence and [audit receipts](sbom/audit-provenance.json). All three passed schema and reference checks. Package versions and the lockfile are unchanged. The [new review manifest](public/release-manifest.json) binds these files to the updated application. Earlier checkpoints below describe their own dates.
+
 **December 11 inventory refresh.** Compared with December 8, the application fingerprint, lockfile and three reviewed CycloneDX file hashes are unchanged. The [release manifest](public/release-manifest.json) records the exact hashes. The advisory audit retains its October 21 date. [Hosted validation](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48905727582) passed all four jobs by 2026-12-12T00:34:25Z, including Windows, Ubuntu and both container checks.
 
 **December 8 inventory refresh:** application/source configuration, dependencies, lockfile and all three source CycloneDX artifacts are unchanged. Approved review `1a6c1143713808676d7c7d08f998b059e9cfc950068872cda472607a1658e20c` verifies their existing hashes and unchanged source fingerprint `8fbb7611cb5b647d1eefda29714f7e242b146e1996cd958fb674b88fad688b48`. No packages were updated, no migration was required and no source SBOM was regenerated. Existing generation metadata and the October 21 advisory-audit date retain their original scope. Typecheck, 319 tests plus one platform skip and current/growth catalog checks passed. Public source/SBOM/build provenance was verified after successful [Pages run 48141534271](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48141534271). Both new container builds, runtime inventories and smoke probes passed in [validation run 48141513218](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48141513218); its full Windows/Linux/container matrix passed all four jobs by **2026-12-08T19:36:12Z**. Fresh image evidence remains in that workflow’s artifacts; older committed image evidence remains historical.
@@ -18,7 +20,7 @@ Both new container builds, runtime inventories and smoke checks passed in [valid
 
 This package records the dependencies actually locked for BoatScout 1.0.0. It contains three schema-validated CycloneDX 1.5 JSON SBOMs, the complete lockfile inventory, exact metadata from the verified optional WASM bundle, generation evidence, and dated read-only vulnerability reports. Two SBOMs come from npm; the all-platform artifact adds verified bundled contents to the locked package graph. It does not change or install dependencies.
 
-Source SBOMs regenerated **October 21, 2026 at 8:23 PM America/Chicago** (`2026-10-22T01:23:31.412Z`) with Node `v26.7.0` and npm `11.19.0` on macOS arm64. The project supports Node `>=22.12.0`; GitHub Actions and Docker use Node 22. The actual tested Docker runtime reports Node `22.23.2`. These recorded generation/runtime versions describe their respective environments.
+Source SBOMs regenerated **December 12, 2026 at 12:38 PM America/Chicago** (`2026-12-12T18:38:03.759Z`) with Node `v26.7.0` and npm `11.19.0` on macOS arm64. The project supports Node `>=22.12.0`; GitHub Actions and Docker use Node 22. The actual tested Docker runtime reports Node `22.23.2`. These recorded generation/runtime versions describe their respective environments.
 
 The source [package-lock.json](package-lock.json) is lockfile version 3. Its SHA-256 is:
 
@@ -142,16 +144,14 @@ Boat advertisements, seller photos, externally fetched HTML, lake-rule documents
 
 ## Fresh vulnerability checks
 
-Read-only npm audits against `https://registry.npmjs.org` completed **October 21 at 8:23 PM CDT** (`2026-10-22T01:23:32.636Z` full; `01:23:34.853Z` production), matching the unchanged lock hash above:
+Read-only npm registry checks completed December 12 at 12:38 PM CST against the lock hash above. The [audit provenance](sbom/audit-provenance.json) records the commands, timestamps and file hashes.
 
 | Scope | Info | Low | Moderate | High | Critical | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Full declared dependency audit](sbom/npm-audit-full-2026-10-22T01-23-31Z.json) | 0 | 0 | 4 | 5 | 4 | 13 |
-| [Production audit](sbom/npm-audit-production-2026-10-22T01-23-31Z.json) | 0 | 0 | 3 | 4 | 0 | 7 |
+| [Full declared dependency audit](sbom/npm-audit-full-2026-12-12T18-38-03Z.json) | 0 | 0 | 9 | 10 | 5 | 24 |
+| [Production audit](sbom/npm-audit-production-2026-12-12T18-38-03Z.json) | 0 | 0 | 8 | 9 | 1 | 18 |
 
-Both audit commands returned exit 1 because advisories were reported; generation and schema validation succeeded. The former September 8 zero-advisory reports remain historical files. No `npm audit fix`, package installation or dependency change was performed. These findings move reviewed dependency maintenance (#15) into the remaining priority queue rather than silently changing packages during this feature implementation.
-
-Production scope flags `brace-expansion`, `fast-uri`, `fastify`, `next`, `nodemailer`, `sharp` and `source-map-js`. Full scope also flags development tooling, including critical findings through `concurrently` / `shell-quote` and `vitest` / `tinypool`. Consult the JSON reports for advisory IDs, dependency paths and proposed fix ranges; some suggested changes require a major version upgrade and a separate compatibility review. These are lock-scope registry findings, not proof of exploitability in BoatScout, and do not scan the container OS or separately enriched bundle-only contents. Audit commands send dependency metadata to the explicitly selected public npm registry.
+Both audit commands returned exit 1 for advisory findings. The scopes overlap. The critical production finding is `next` 15.5.25. Full scope also flags `concurrently`, `shell-quote`, `tinypool` and `vitest` as critical. Assess the affected paths and upgrade in a separate compatibility-tested change. Static exports and the pruned runtime have different dependency exposure. Registry findings alone do not establish exploitability. These checks omit container OS packages and separately enriched bundle-only contents. No automatic fixes ran. Older audit files remain historical.
 
 ## Regenerate and validate
 

@@ -1,5 +1,17 @@
 # Verification record
 
+## December 12 implementation checks
+
+[Review items 1–12](IMPLEMENTATION_2026-12-12.md) passed type checking, 356 Vitest cases across 49 files with one platform skip, 24 development browser tests and 12 production browser tests per export path. Both root and `/BoatMarket` builds passed the exact release verifier. Catalog equivalence, hydration and all four 25% growth trials passed. The offline full and incremental replay used isolated state. Three live dealer previews did not alter inventory.
+
+- Review SHA-256 `800fdff07250ac0f96cdc3c0c2eaca377614c2bb0013237d3adfb5c51e90ca09`
+- Source SHA-256 `7f6b3d54353cea6ec20ea0ffa2e463fa349f1b0547b554941d45462974a38a78`
+- Canonical SHA-256 `533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080`
+
+The 3,124 previously reviewed records are byte-identical. No blocking issue or configured credential match was found. The partial run, 1,715 older observations and 154 public contact flags remain disclosed. Three regenerated SBOMs passed schema checks. The [registry advisory reports](SBOM.md#fresh-vulnerability-checks) contain findings. These checks cover the staged candidate. Deployment is manual.
+
+Reproduce locally with `npm run typecheck`, `npm test`, `npm run test:e2e` and `npm run benchmark:snapshot`. For each build, run `npm run release -- verify --review=HASH --built=out` using the exact hash above, then `npm run test:production`. Set `NEXT_PUBLIC_BASE_PATH=/BoatMarket` for the Pages build and `BUILT_BASE_PATH=/BoatMarket` for its tests. Unset both for the root build.
+
 ## December 11 inventory checks
 
 Ten of 12 inventories passed review. Nine sources completed all planned checks. Of 290 eligible details, 270 succeeded, including all 163 on OnlyInboards across two passes. Miller’s supplied 20 summaries and challenged all 20 detail requests. Huber’s returned HTTP 403 and Gordy’s redirected to a different origin. The collector preserved older evidence dates and exhausted eligible retries.

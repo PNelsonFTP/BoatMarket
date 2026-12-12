@@ -1,5 +1,18 @@
 # Source research and coverage
 
+## December 12 adapter previews and replay
+
+These checks did not update the December 11 inventory. See the [access ledger](config/source-access.json) and [implementation report](IMPLEMENTATION_2026-12-12.md).
+
+| Source | Observed evidence | Decision |
+|---|---|---|
+| [Gordy’s](https://gordysboats.com/boats/) | One permitted page, 54 published cards, 54 prices and branch locations, 53 lengths, zero confirmed HP. 31 legacy HIN matches among 36 potential overlaps. Five nearby picks, all over $85,000. | Existing enabled source moved to the canonical URL, summaries only. One potentially new nearby pick after duplicate screening. Reconcile before counting boats. |
+| Boat Works | 18 rows, 14 lengths, nine at ≤21 ft and ≥200 hp. No mapped branches in the local cache. | Wider profile stays disabled pending location review. |
+| The Boat Center | Page one had ten ads, ten HP ratings, two mapped locations and zero lengths. Links reached page 16. | Wider profile stays disabled pending location and dimension checks. |
+| Craigslist | Dec 11 replay of 563 cards yielded 488 accepted, 25 excluded and 50 private leads. Of those leads 42 lacked an exact title match, two had price conflicts and six were ambiguous. | Two formerly accepted pontoon cards now require review. Use the authenticated coverage view. No inferred price, photo or location is copied from a neighboring card. |
+
+Miller’s replay paused detail collection after two challenges and retained all 20 summaries. Huber’s access remains unresolved. Private coverage reports do not make an unobserved source current.
+
 ## December 11 scan
 
 Ten of 12 inventories passed review. Nine sources completed all planned checks. Of 290 eligible details, 270 succeeded, including all 163 on OnlyInboards across two passes. Miller’s supplied 20 summaries and challenged all 20 detail requests. Huber’s returned HTTP 403 and Gordy’s redirected to a different origin. The collector preserved older evidence dates and exhausted eligible retries. See [source counts and failures](LIVE_DATA.md).

@@ -1,5 +1,11 @@
 # BoatScout handoff
 
+## December 12 implementation handoff
+
+[Improvements 1–12](IMPLEMENTATION_2026-12-12.md) are implemented. The reviewed catalog uses the exact December 11 observations. The December 11 public release stays in place until manual Pages dispatch. Use the current manifest for the new review hash. No schema migration or package update is required.
+
+For the next collection, record a full run first. Check elapsed time, the new Gordy’s origin and HIN overlaps, Miller’s pause and private Craigslist queue. Compare a subsequent incremental session against that full baseline. Retained detail work requires explicit partial review. Review [dependency findings](SBOM.md#fresh-vulnerability-checks) before upgrading dependencies.
+
 ## December 11 refresh
 
 The December 11 scan observed **1,242 ads** and retained 1,882 with earlier dates. Of **3,124 ads**, **1,387 are active**, 22 are marked sold and 1,715 are stale. Since December 8, Craigslist added 19 ads and OnlyInboards added four. Four prices fell. All 67 status changes were active ads reaching the 14-day stale threshold.

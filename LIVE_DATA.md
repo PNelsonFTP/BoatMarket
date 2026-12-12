@@ -1,5 +1,7 @@
 # Live inventory — December 11, 2026
 
+**December 12 software check.** The canonical observations and December 11 deployment below are unchanged. [The new search implementation](IMPLEMENTATION_2026-12-12.md) finds 76 nearby picks and 27 nearby fishing ads at 200+ hp on these same records. Dealer previews and the offline replay did not add observations to the inventory.
+
 The December 11 scan observed **1,242 ads** and retained 1,882 with earlier dates. Of **3,124 ads**, **1,387 are active**, 22 are marked sold and 1,715 are stale. Since December 8, Craigslist added 19 ads and OnlyInboards added four. Four prices fell. All 67 status changes were active ads reaching the 14-day stale threshold. Ads can include reposts and cross-listings.
 
 The reviewed snapshot is live on the [public website](https://pnelsonftp.github.io/BoatMarket/). Deployment succeeded and public hash/catalog/build verification completed at **2026-12-12T01:16:27.446Z**. Desktop/mobile website checks are recorded in [VALIDATION.md](VALIDATION.md).
