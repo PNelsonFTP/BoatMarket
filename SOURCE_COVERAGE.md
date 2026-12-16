@@ -1,5 +1,11 @@
 # Source research and coverage
 
+## December 16 full scan
+
+Eight of twelve inventories passed review. Seven sources completed all planned checks. The collector verified 258 of 278 eligible details, including 172 OnlyInboards pages across two passes. Miller’s retained 20 summaries after two challenges and paused the other 18 detail requests. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Their prior ads retain their original dates.
+
+Gordy’s canonical inventory contributed 54 newly indexed ads. Of these, 24 were grouped with older Gordy’s listings by matching hull identifiers. Further overlap is possible. Counts of new ads can include relistings. Craigslist accepted 478 ads and excluded 24 cards. Its private review queue includes 38 unmatched titles, six ambiguous cards and one price mismatch. See [the source table](LIVE_DATA.md).
+
 ## December 12 adapter previews and replay
 
 These checks did not update the December 11 inventory. See the [access ledger](config/source-access.json) and [implementation report](IMPLEMENTATION_2026-12-12.md).

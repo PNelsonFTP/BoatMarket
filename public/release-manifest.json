@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "createdAt": "2026-12-12T18:45:10.553Z",
-  "snapshotHash": "533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080",
-  "snapshotBytes": 32956974,
-  "listings": 3124,
+  "createdAt": "2026-12-16T14:14:04.601Z",
+  "snapshotHash": "90a8212a52cadd952b729a00d5a9a866551992ef1b08cc485b8d55f43bccff3d",
+  "snapshotBytes": 34082664,
+  "listings": 3224,
   "sourceHash": "7f6b3d54353cea6ec20ea0ffa2e463fa349f1b0547b554941d45462974a38a78",
-  "sourceCommit": "19e59f99dc49baf321ab59ad006943b54ef72717",
+  "sourceCommit": "5d8636a42677945cafa649bbcea64c38d12f702b",
   "packageLockHash": "07da22e2a6a002c0c9ea2c2836257d28d4c60b011439f5d645f8c57ec173b15e",
   "sboms": [
     {
@@ -25,7 +25,7 @@
     "issues": [],
     "warnings": [
       "Snapshot came from an explicitly partial collection",
-      "1715 ads were last observed more than 14 days ago",
+      "1836 ads were last observed more than 14 days ago",
       "154 ads contain possible source-published contact details; review before publishing"
     ],
     "contactListingIds": [
@@ -186,14 +186,14 @@
     ],
     "observationRange": {
       "oldest": "2026-09-08T01:17:51.923Z",
-      "newest": "2026-12-11T22:30:27.053Z"
+      "newest": "2026-12-16T14:13:34.050Z"
     }
   },
   "approval": {
-    "reviewHash": "800fdff07250ac0f96cdc3c0c2eaca377614c2bb0013237d3adfb5c51e90ca09",
-    "reviewedAt": "2026-12-12T18:45:16.371Z",
+    "reviewHash": "7b8198cf912f17fa21977ab0d7532d9057c8a1055a570847685ac7fea70497f5",
+    "reviewedAt": "2026-12-16T14:14:17.031Z",
     "privacyReviewed": true,
     "acceptedWarnings": true
   },
-  "generation": "snapshots/533e5e77f68a2c63a97aa6172a60de0eb51e8f31b6575028d7b4f1a667adb080.json"
+  "generation": "snapshots/90a8212a52cadd952b729a00d5a9a866551992ef1b08cc485b8d55f43bccff3d.json"
 }

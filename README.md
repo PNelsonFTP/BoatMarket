@@ -1,12 +1,12 @@
 # BoatScout
 
-**December 12 update** · [Search and collection changes 1–12](IMPLEMENTATION_2026-12-12.md) use the December 11 inventory. The new release has been staged for manual Pages deployment. Pushing to main runs validation only.
+**December 16 inventory** · The December 16 full scan observed **1,154 ads**. The catalog retains **3,224 ads** with **1,372 active**, 22 sold and 1,830 stale. Compared with December 11, 100 ad IDs were added and 8 posted prices fell. [Coverage and source dates](LIVE_DATA.md) include four denied inventories and one detail gap.
 
 - Select **Buying profile · 150+ hp** in Discover. Switch between **Fishing & towing** and **MasterCraft & peers**, then choose **Within budget**, **Verify details** or **Above $85k**. Known power below 150 hp or length above 21 ft is out of scope. A listing at exactly 21 ft needs verification. Record a dated dealer quote in the listing’s private notes. Posted prices and price alerts stay independent.
 - Search in any word order. Try `1875 Lund`, `master craft` or `"Pro V" -pontoon`. Quote adjacent words, prefix unwanted terms with a minus sign, or choose an explicit sort. Standard presets remain available. Existing saved searches keep their own criteria.
 - For a reviewable incremental scan use `npm run refresh -- --session=start --incremental`. Full scans remain the default. Read [operations](OPERATIONS.md) before accepting partial coverage.
 
-[BoatMarket](https://pnelsonftp.github.io/BoatMarket/) — **December 11 inventory** includes **1,387 active ads** out of 3,124 retained, with **23 newly indexed ads** and **four price drops** since December 8. Published and verified. See [the scan report](LIVE_DATA.md) for coverage gaps.
+[Open BoatMarket](https://pnelsonftp.github.io/BoatMarket/) · [Search and collection improvements 1–12](IMPLEMENTATION_2026-12-12.md) · [Release checks](VALIDATION.md)
 
 A boat-search workspace with a GitHub Pages website and an authenticated local backend. Search, save, compare, map, track prices, and monitor boat listings across configured sources.
 

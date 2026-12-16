@@ -1,5 +1,17 @@
 # Verification record
 
+## December 16 inventory checks
+
+The full run covered 12 sources in two passes. Collection took 25m 32s through the final detail pass. Reduced access at several dealers limits the comparison with the previous 41m 40s run. See [coverage and counts](LIVE_DATA.md).
+
+Backup verification passed for both collection passes with 338 and 354 hashes. SQLite integrity passed, eight protected tables were unchanged, and no job lock or running ingestion remained. All 52 sample rows remained isolated. There were 154 possible contact flags with zero new per-ad contact values and no configured credential matches. The release review disclosed partial coverage and 1,836 observations over 14 days old, including sold records.
+
+TypeScript and 356 tests passed with one platform skip. The local Pages build matched the reviewed snapshot and passed all 12 production browser checks. The 4,898,150-byte v2 catalog and 65 detail files passed hydration and 17 search comparisons. The largest 25% growth sample measured 6,184,378 bytes against an 8 MiB limit. The 10,000-record trial refused the oversized catalog as expected.
+
+- Reviewed SHA-256 `7b8198cf912f17fa21977ab0d7532d9057c8a1055a570847685ac7fea70497f5`
+- Canonical SHA-256 `90a8212a52cadd952b729a00d5a9a866551992ef1b08cc485b8d55f43bccff3d`
+- Application, lockfile and three source SBOM hashes match the December 12 candidate.
+
 ## December 12 implementation checks
 
 [Review items 1–12](IMPLEMENTATION_2026-12-12.md) passed type checking, 356 Vitest cases across 49 files with one platform skip, 24 development browser tests and 12 production browser tests per export path. Both root and `/BoatMarket` builds passed the exact release verifier. Catalog equivalence, hydration and all four 25% growth trials passed. The offline full and incremental replay used isolated state. Three live dealer previews did not alter inventory.

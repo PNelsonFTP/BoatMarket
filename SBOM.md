@@ -1,5 +1,7 @@
 # BoatScout software bill of materials
 
+**December 16 inventory refresh.** No dependency, application or source configuration changed relative to December 12. The [release manifest](public/release-manifest.json) binds the new inventory to the same lockfile and three previously validated CycloneDX artifacts. The [December 12 audit findings](#fresh-vulnerability-checks) remain open. This refresh did not run a new advisory audit.
+
 **December 12 engineering update.** Regenerated all three CycloneDX 1.5 inventories, lock evidence and [audit receipts](sbom/audit-provenance.json). All three passed schema and reference checks. Package versions and the lockfile are unchanged. The [new review manifest](public/release-manifest.json) binds these files to the updated application. Earlier checkpoints below describe their own dates.
 
 **December 11 inventory refresh.** Compared with December 8, the application fingerprint, lockfile and three reviewed CycloneDX file hashes are unchanged. The [release manifest](public/release-manifest.json) records the exact hashes. The advisory audit retains its October 21 date. [Hosted validation](https://github.com/PNelsonFTP/BoatMarket/actions/runs/48905727582) passed all four jobs by 2026-12-12T00:34:25Z, including Windows, Ubuntu and both container checks.

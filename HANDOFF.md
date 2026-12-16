@@ -1,8 +1,16 @@
 # BoatScout handoff
 
+## December 16 inventory handoff
+
+The December 16 full scan observed **1,154 ads**. The catalog retains **3,224 ads** with **1,372 active**, 22 sold and 1,830 stale. Compared with December 11, 100 ad IDs were added and 8 posted prices fell.
+
+Eight of twelve inventories passed review. Seven sources completed all planned checks. The collector verified 258 of 278 eligible details, including 172 OnlyInboards pages across two passes. Miller’s retained 20 summaries after two challenges and paused the other 18 detail requests. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Their prior ads retain their original dates.
+
+See [inventory](LIVE_DATA.md) and [validation](VALIDATION.md). Keep older access and deployment notes below as historical checkpoints.
+
 ## December 12 implementation handoff
 
-[Improvements 1–12](IMPLEMENTATION_2026-12-12.md) are implemented. The reviewed catalog uses the exact December 11 observations. The December 11 public release stays in place until manual Pages dispatch. Use the current manifest for the new review hash. No schema migration or package update is required.
+[Improvements 1–12](IMPLEMENTATION_2026-12-12.md) are implemented. The reviewed catalog uses the exact December 11 observations. That catalog was staged on December 12. The December 16 refresh supersedes its review hash. No schema migration or package update is required.
 
 For the next collection, record a full run first. Check elapsed time, the new Gordy’s origin and HIN overlaps, Miller’s pause and private Craigslist queue. Compare a subsequent incremental session against that full baseline. Retained detail work requires explicit partial review. Review [dependency findings](SBOM.md#fresh-vulnerability-checks) before upgrading dependencies.
 

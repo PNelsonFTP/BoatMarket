@@ -1,5 +1,11 @@
 # BoatScout delivery history
 
+## December 16, 2026 — Full inventory refresh
+
+The December 16 full scan observed **1,154 ads**. The catalog retains **3,224 ads** with **1,372 active**, 22 sold and 1,830 stale. Compared with December 11, 100 ad IDs were added and 8 posted prices fell.
+
+Gordy’s canonical inventory contributed 54 newly indexed ads. Of these, 24 were grouped with older Gordy’s listings by matching hull identifiers. Further overlap is possible. Counts of new ads can include relistings. See [source coverage](LIVE_DATA.md). This release includes the December 12 search and collection improvements.
+
 ## December 12, 2026 — Search and collection
 
 [Implemented review items 1–12](IMPLEMENTATION_2026-12-12.md). Added shared make aliases, relevance search, buyer filters, conflict review and private quotes. Reduced catalog bytes and repeated search work. Added two-origin scheduling, incremental detail rotation, challenge pauses, private source diagnostics and the Gordy’s canonical adapter. Rebuilt the reviewed catalog on unchanged December 11 data and regenerated source SBOMs. No deployment or dependency changes.

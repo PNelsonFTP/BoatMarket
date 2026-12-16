@@ -1,5 +1,10 @@
 # Future improvements and remaining limitations
 
+## December 16 collection follow-up
+
+- Investigate approved feeds or manual exports for Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama, newly denied compared with December 11. Huber’s also remains blocked. Keep Miller’s detail pause in place.
+- Review possible remaining Gordy’s overlap and the 45 unresolved Craigslist cards before adding unverified leads. Use repeat full timings with comparable coverage before claiming a speed increase.
+
 ## December 12 priorities after items 1–12
 
 - Triage [24 full and 18 production dependency findings](SBOM.md#fresh-vulnerability-checks), starting with the critical Next.js finding. Rebuild and verify both export paths after reviewed upgrades.
