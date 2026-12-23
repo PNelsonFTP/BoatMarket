@@ -1,79 +1,81 @@
-# Live inventory — December 16, 2026
+# Live inventory — December 23, 2026
 
-The December 16 full scan observed **1,154 ads**. The catalog retains **3,224 ads** with **1,372 active**, 22 sold and 1,830 stale. Compared with December 11, 100 ad IDs were added and 8 posted prices fell.
+The December 23 scan observed **1,123 ads**. The catalog contains **3,278 ads** with **1,379 active**, 23 sold and 1,876 stale. Compared with December 16, the collectors indexed **54 new ad IDs** and recorded **12 price decreases**.
 
-**Partial coverage.** Eight of twelve inventories passed review. Seven sources completed all planned checks. The collector verified 258 of 278 eligible details, including 172 OnlyInboards pages across two passes. Miller’s retained 20 summaries after two challenges and paused the other 18 detail requests. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Their prior ads retain their original dates.
+**Partial coverage.** Eight of 12 inventories passed review. Seven sources completed all planned checks. The collector verified 251 of 273 eligible detail pages. Miller’s supplied 22 summaries. After two challenges the collector paused the other 20 detail requests. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Their earlier observations keep their original dates.
 
-Gordy’s canonical inventory contributed 54 newly indexed ads. Of these, 24 were grouped with older Gordy’s listings by matching hull identifiers. Further overlap is possible. Counts of new ads can include relistings. Of the 1,372 active ads, 1,138 were seen during this scan and 234 retain older observations. A fresh summary does not refresh every previously captured detail.
+Of the active ads, 1,106 were seen during this scan and 273 retain earlier observation dates. A fresh summary may include older detail fields. The number of new ads includes potential reposts and cross-listings.
 
 ## Current inventory
 
-1,214 active ads have a price. 865 are mapped within 150 straight-line miles of Lake Holiday, IL. 55 active ads lack coordinates. The catalog excludes 52 sample boats and private workspace information.
+1,379 ads are marked active. Of those, 1,217 have a price, 871 are mapped within 150 straight-line miles of Lake Holiday, IL, and 60 lack coordinates. The catalog excludes 52 sample boats and private workspace data.
 
 | Source | Observed | New IDs | Total | Active | Active within 150 mi |
 |---|---:|---:|---:|---:|---:|
-| Bass Boat Central | 54 | 0 | 72 | 55 | 14 |
+| Bass Boat Central | 54 | 0 | 72 | 54 | 13 |
 | Bedford Sales & Outdoors | 28 | 0 | 34 | 28 | 28 |
-| Craigslist | 478 | 34 | 2021 | 563 | 471 |
+| Craigslist | 438 | 39 | 2060 | 563 | 473 |
 | Fox Lake Harbor | 0 | 0 | 68 | 52 | 52 |
-| Gordy’s Marine | 54 | 54 | 89 | 54 | 54 |
+| Gordy’s Marine | 56 | 3 | 92 | 57 | 57 |
 | Huber’s Marine | 0 | 0 | 35 | 0 | 0 |
 | Lake County Watersports | 0 | 0 | 33 | 26 | 26 |
-| Miller’s Sport Center | 20 | 0 | 28 | 17 | 17 |
-| OnlyInboards | 483 | 12 | 729 | 494 | 120 |
+| Miller’s Sport Center | 22 | 2 | 30 | 18 | 18 |
+| OnlyInboards | 488 | 10 | 739 | 498 | 121 |
 | Quest Watersports | 7 | 0 | 8 | 7 | 7 |
 | Starved Rock Marina | 30 | 0 | 32 | 17 | 17 |
 | Ted’s Boatarama | 0 | 0 | 75 | 59 | 59 |
 
-There are 30 multi-ad groups covering 63 ads and 3,191 grouped research records overall. All eight price changes were decreases. These include a trailer and a kayak in the broader inventory. The 115 status changes were active ads becoming stale. The stale threshold is 14 days.
+The full catalog has 30 multi-ad groups covering 63 ads and 3,245 grouped records overall. 14 price fields changed. Status transitions were 1 active → sold, 46 active → stale. The stale threshold is 14 days.
 
 ## Lake Holiday searches
 
-Both columns below use the December 12 search engine so the comparison isolates inventory changes. The December 11 website used older filters. Counts are grouped results. Additions and removals reflect changes in the matching representative ad IDs. Searches overlap.
+Counts reflect grouped results under the same search rules on both dates. Entered and left refer to matching representative ad IDs. Searches overlap.
 
-| Search | Dec 11 | Dec 16 | Entered | Left |
+| Search | Dec 16 | Dec 23 | Entered | Left |
 |---|---:|---:|---:|---:|
-| Lake Holiday · nearby picks | 76 | 75 | 7 | 8 |
-| Fishing · 200+ hp · nearby | 27 | 26 | 2 | 3 |
-| MasterCraft & peers · up to 21 ft | 43 | 44 | 5 | 4 |
-| Wider search · within 250 mi | 104 | 100 | 8 | 12 |
-| Include unknown lengths · verify first | 95 | 93 | 7 | 9 |
-| All nearby ads · no lake screen | 872 | 865 | 85 | 92 |
-| Fishing · within budget | 9 | 11 | 2 | 0 |
-| Fishing · verify details | 58 | 54 | 1 | 5 |
+| Lake Holiday · nearby picks | 75 | 75 | 0 | 0 |
+| Fishing · 200+ hp · nearby | 26 | 26 | 0 | 0 |
+| MasterCraft & peers · up to 21 ft | 44 | 44 | 0 | 0 |
+| Wider search · within 250 mi | 100 | 100 | 0 | 0 |
+| Include unknown lengths · verify first | 93 | 94 | 2 | 1 |
+| All nearby ads · no lake screen | 865 | 871 | 34 | 28 |
+| Fishing · within budget | 11 | 10 | 0 | 1 |
+| Fishing · verify details | 54 | 53 | 2 | 3 |
 | Fishing · over $85k | 4 | 4 | 0 | 0 |
-| MasterCraft & peers · within budget | 3 | 5 | 2 | 0 |
-| MasterCraft & peers · verify details | 18 | 13 | 0 | 5 |
-| MasterCraft & peers · over $85k | 23 | 27 | 5 | 1 |
+| MasterCraft & peers · within budget | 5 | 5 | 0 | 0 |
+| MasterCraft & peers · verify details | 13 | 13 | 0 | 0 |
+| MasterCraft & peers · over $85k | 27 | 27 | 0 | 0 |
 
-The buyer profile separates within-budget matches, leads needing verification and ads over $85,000. The ski path covers MasterCraft and peers. Verify prices, actual lengths, horsepower and availability. Distances use straight lines. See [the search and collection report](IMPLEMENTATION_2026-12-12.md).
+The scan observed 68 of 75 nearby picks, eight of 10 within-budget fishing matches and all five within-budget ski matches. One Nitro Z18 last seen on December 8 reached the 14-day stale threshold and left the fishing matches.
+
+The buyer profile separates within-budget matches, leads needing verification and ads over $85,000. Verify prices, actual lengths, horsepower, towing suitability and availability with the seller. See [the search and collection report](IMPLEMENTATION_2026-12-12.md).
 
 ## Full-scan evidence
 
-Session `86a0e24b-c36f-4eac-9b8d-1faaa1ecbc6f` started at 2026-12-16T13:48:12.788Z and finalized at 2026-12-16T14:13:53.629Z. Full mode used a one-hour cache. The collector made 321 successful fresh fetches and 12 cache reads. Original observation times were preserved. No eligible continuation remained.
+Session `574d5cb5-aa0f-4d40-b8a4-c89819c3a07d` ran from 2026-12-23T17:32:29.731Z to 2026-12-23T17:57:19.022Z. Full mode used a one-hour cache. The collector made 314 successful fresh fetches and 12 cache reads across 2 passes. No eligible continuation remained.
 
 | Source | Outcome | Details checked / eligible |
 |---|---|---:|
-| Craigslist | Complete | 58 / 58 |
+| Craigslist | Complete | 51 / 51 |
 | Bedford Sales & Outdoors | Complete | 28 / 28 |
 | OnlyInboards | Complete | 172 / 172 |
-| Miller’s Sport Center | Detail pause | 0 / 20 |
-| Huber’s Marine | Access denied | 0 / 0 |
-| Fox Lake Harbor | Access denied | 0 / 0 |
-| Lake County Watersports | Access denied | 0 / 0 |
-| Ted’s Boatarama | Access denied | 0 / 0 |
+| Miller’s Sport Center | Detail pause | 0 / 22 |
+| Huber’s Marine | Access denied | — |
+| Fox Lake Harbor | Access denied | — |
+| Lake County Watersports | Access denied | — |
+| Ted’s Boatarama | Access denied | — |
 | Gordy’s Marine | Complete | 0 / 0 |
 | Bass Boat Central | Complete | 0 / 0 |
 | Starved Rock Marina | Complete | 0 / 0 |
 | Quest Watersports | Complete | 0 / 0 |
 
-The Craigslist collector held 45 unresolved cards for private review and excluded 24. A denied source provides no new evidence about stock. Disabled sources remain outside the scope of this scan.
+Craigslist accepted 438 ads, excluded 18 cards and held 54 for private review. The queue includes 49 unmatched titles, four ambiguous cards and one price mismatch. Disabled sources remain outside the scope of this scan.
 
 ## Reviewed publication
 
-Snapshot generated 2026-12-16T14:13:56.231Z with SHA-256 `90a8212a52cadd952b729a00d5a9a866551992ef1b08cc485b8d55f43bccff3d`. Review `7b8198cf912f17fa21977ab0d7532d9057c8a1055a570847685ac7fea70497f5` found no blocking issues. The partial run, older observations and 154 possible source-published contact flags were reviewed. Both collection backups passed integrity and hash checks.
+Snapshot generated 2026-12-23T17:57:21.608Z with SHA-256 `c316278d03bc12e7e59035833bc1bec9ab1f314ceb3d16e7e1d5bcd5e804eb9f`. Review `d2bbf6f505aa5fcae03fd3e35f4361b780706381dc846f2d88da925ddab1c462` found no blocking issues. The partial run, older observations and 156 possible source-published contact flags were reviewed.
 
-See [validation evidence](VALIDATION.md) and the [public site](https://pnelsonftp.github.io/BoatMarket/). Private receipts remain under `data/refresh-2026-12-16/`. The activation uses the verified v2 catalog and additional gallery and provenance files.
+See [validation evidence](VALIDATION.md) and the [public site](https://pnelsonftp.github.io/BoatMarket/). Private receipts remain under `data/refresh-2026-12-23/`. The activation uses the verified v2 catalog and additional gallery and provenance files.
 
 ## Lake rules
 

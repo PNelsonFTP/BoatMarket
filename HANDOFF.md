@@ -1,5 +1,11 @@
 # BoatScout handoff
 
+## December 23 inventory handoff
+
+The December 23 scan observed **1,123 ads**. The catalog contains **3,278 ads** with **1,379 active**, 23 sold and 1,876 stale. Compared with December 16, the collectors indexed **54 new ad IDs** and recorded **12 price decreases**.
+
+Eight of 12 inventories passed review. Seven sources completed all planned checks. The collector verified 251 of 273 eligible detail pages. Miller’s supplied 22 summaries. After two challenges the collector paused the other 20 detail requests. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Their earlier observations keep their original dates. See [the scan report](LIVE_DATA.md) and [validation](VALIDATION.md).
+
 ## December 16 inventory handoff
 
 The December 16 full scan observed **1,154 ads**. The catalog retains **3,224 ads** with **1,372 active**, 22 sold and 1,830 stale. Compared with December 11, 100 ad IDs were added and 8 posted prices fell.

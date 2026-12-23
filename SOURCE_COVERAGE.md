@@ -1,5 +1,11 @@
 # Source research and coverage
 
+## December 23 full scan
+
+Eight of 12 inventories passed review. Seven sources completed all planned checks. The collector verified 251 of 273 eligible detail pages. Miller’s supplied 22 summaries. After two challenges the collector paused the other 20 detail requests. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Their earlier observations keep their original dates.
+
+Craigslist accepted 438 ads, excluded 18 cards and held 54 for private review. The queue includes 49 unmatched titles, four ambiguous cards and one price mismatch. [Source counts and detail coverage](LIVE_DATA.md) reflect the latest accepted inventory.
+
 ## December 16 full scan
 
 Eight of twelve inventories passed review. Seven sources completed all planned checks. The collector verified 258 of 278 eligible details, including 172 OnlyInboards pages across two passes. Miller’s retained 20 summaries after two challenges and paused the other 18 detail requests. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Their prior ads retain their original dates.

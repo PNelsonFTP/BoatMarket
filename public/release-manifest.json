@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "createdAt": "2026-12-16T14:14:04.601Z",
-  "snapshotHash": "90a8212a52cadd952b729a00d5a9a866551992ef1b08cc485b8d55f43bccff3d",
-  "snapshotBytes": 34082664,
-  "listings": 3224,
+  "createdAt": "2026-12-23T17:57:34.591Z",
+  "snapshotHash": "c316278d03bc12e7e59035833bc1bec9ab1f314ceb3d16e7e1d5bcd5e804eb9f",
+  "snapshotBytes": 35094063,
+  "listings": 3278,
   "sourceHash": "7f6b3d54353cea6ec20ea0ffa2e463fa349f1b0547b554941d45462974a38a78",
-  "sourceCommit": "5d8636a42677945cafa649bbcea64c38d12f702b",
+  "sourceCommit": "453f5d71cda1e91827920ceb3dba068f15b6c32e",
   "packageLockHash": "07da22e2a6a002c0c9ea2c2836257d28d4c60b011439f5d645f8c57ec173b15e",
   "sboms": [
     {
@@ -25,10 +25,12 @@
     "issues": [],
     "warnings": [
       "Snapshot came from an explicitly partial collection",
-      "1836 ads were last observed more than 14 days ago",
-      "154 ads contain possible source-published contact details; review before publishing"
+      "1882 ads were last observed more than 14 days ago",
+      "156 ads contain possible source-published contact details; review before publishing"
     ],
     "contactListingIds": [
+      "b09a6fe6569c241cef14139c",
+      "8a26c0d0a4dbfcff27166f05",
       "26557774f1ed2cecd5119109",
       "386b1add0b14aa6a155b6115",
       "82fed58df29c6484a14a187b",
@@ -186,14 +188,14 @@
     ],
     "observationRange": {
       "oldest": "2026-09-08T01:17:51.923Z",
-      "newest": "2026-12-16T14:13:34.050Z"
+      "newest": "2026-12-23T17:57:03.041Z"
     }
   },
   "approval": {
-    "reviewHash": "7b8198cf912f17fa21977ab0d7532d9057c8a1055a570847685ac7fea70497f5",
-    "reviewedAt": "2026-12-16T14:14:17.031Z",
+    "reviewHash": "d2bbf6f505aa5fcae03fd3e35f4361b780706381dc846f2d88da925ddab1c462",
+    "reviewedAt": "2026-12-23T17:57:47.786Z",
     "privacyReviewed": true,
     "acceptedWarnings": true
   },
-  "generation": "snapshots/90a8212a52cadd952b729a00d5a9a866551992ef1b08cc485b8d55f43bccff3d.json"
+  "generation": "snapshots/c316278d03bc12e7e59035833bc1bec9ab1f314ceb3d16e7e1d5bcd5e804eb9f.json"
 }
