@@ -1,6 +1,6 @@
 # BoatScout
 
-The December 23 scan observed **1,123 ads**. The catalog contains **3,278 ads** with **1,379 active**, 23 sold and 1,876 stale. Compared with December 16, the collectors indexed **54 new ad IDs** and recorded **12 price decreases**. [Coverage and source dates](LIVE_DATA.md) include four denied inventories and one detail gap.
+The December 28 scan observed **1,041 ads**. The catalog contains **3,291 ads** with **1,206 active**, 23 sold and 2,062 stale. Compared with December 23, the collectors indexed **13 new ad IDs** and recorded **10 price decreases**. See [coverage gaps and source dates](LIVE_DATA.md).
 
 - Select **Buying profile · 150+ hp** in Discover. Switch between **Fishing & towing** and **MasterCraft & peers**, then choose **Within budget**, **Verify details** or **Above $85k**. Known power below 150 hp or length above 21 ft is out of scope. A listing at exactly 21 ft needs verification. Record a dated dealer quote in the listing’s private notes. Posted prices and price alerts stay independent.
 - Search in any word order. Try `1875 Lund`, `master craft` or `"Pro V" -pontoon`. Quote adjacent words, prefix unwanted terms with a minus sign, or choose an explicit sort. Standard presets remain available. Existing saved searches keep their own criteria.
