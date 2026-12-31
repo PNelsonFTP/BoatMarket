@@ -1,5 +1,11 @@
 # Source research and coverage
 
+## December 31 full scan
+
+7 of 12 inventories passed review. 6 sources completed all planned checks. The collector verified 244 of 266 eligible detail pages. Miller’s Sport Center supplied 22 summaries. After 2 challenges the collector paused the remaining 20 detail requests. Gordy’s fell below the 95% location requirement with 55 of 58 branch locations reported (94.83%). The 55 overlapping ads matched on price, status, length and identity. Three additional Cobalts lacked locations. The 25 ft Harris Grand Mariner was missing from this capture. All four exceed the 21 ft screen. The batch was withheld. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Earlier observations retain their original dates.
+
+Craigslist accepted 401 cards, excluded 15 and held 54 for private review. The queue includes 45 unmatched titles, 8 ambiguous cards and 1 price mismatch. [Source counts and detail coverage](LIVE_DATA.md) reflect the latest accepted inventory.
+
 ## December 28 full scan
 
 Seven of 12 inventories passed review. Six sources completed all planned checks. The collector verified 247 of 269 eligible detail pages. Miller’s Sport Center supplied 22 summaries. After two challenges the collector paused the remaining 20 detail requests. Gordy’s fell below the 95% location requirement with branch locations for 56 of 59 ads (94.92%). The 56 earlier ads matched the captured inventory on price, status, dimensions and core identity fields. Three new Cobalts lacked branch locations and were 24–35 ft long. The batch was withheld. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Earlier observations retain their original dates.

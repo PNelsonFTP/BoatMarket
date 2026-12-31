@@ -1,5 +1,11 @@
 # BoatScout handoff
 
+## December 31 inventory handoff
+
+The December 31 scan observed **1,026 ads**. The catalog contains **3,303 ads** with **1,132 active**, 23 sold and 2,148 stale. Compared with December 28, the collectors indexed **12 new ad IDs** and recorded **7 price decreases**.
+
+7 of 12 inventories passed review. 6 sources completed all planned checks. The collector verified 244 of 266 eligible detail pages. Miller’s Sport Center supplied 22 summaries. After 2 challenges the collector paused the remaining 20 detail requests. Gordy’s fell below the 95% location requirement with 55 of 58 branch locations reported (94.83%). The 55 overlapping ads matched on price, status, length and identity. Three additional Cobalts lacked locations. The 25 ft Harris Grand Mariner was missing from this capture. All four exceed the 21 ft screen. The batch was withheld. Huber’s Marine, Fox Lake Harbor, Lake County Watersports and Ted’s Boatarama returned HTTP 403. Earlier observations retain their original dates. See [the scan report](LIVE_DATA.md) and [validation](VALIDATION.md).
+
 ## December 28 inventory handoff
 
 The December 28 scan observed **1,041 ads**. The catalog contains **3,291 ads** with **1,206 active**, 23 sold and 2,062 stale. Compared with December 23, the collectors indexed **13 new ad IDs** and recorded **10 price decreases**.

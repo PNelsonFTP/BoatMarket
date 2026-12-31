@@ -1,5 +1,15 @@
 # Verification record
 
+## December 31 inventory checks
+
+Both collection backups passed SQLite integrity checks and verification of 408 and 423 hashes. The database comparison found 8 unchanged protected tables, 52 separate samples and no active locks or unfinished runs. Privacy checks found no configured credential match. One new contact value matched the corresponding publicly captured advertisement. 157 possible contact flags were reviewed. See [coverage and counts](LIVE_DATA.md).
+
+Type checking, 356 tests with one platform skip and 12 production checks per export path passed. Both root and Pages builds matched the reviewed snapshot. The 5,016,100-byte catalog and 67 detail files passed hydration and 17 search comparisons. All four 25% growth samples fit the 8 MiB budget.
+
+- Review SHA-256 `8723a5994bfbdafb134e3937b7f5c4f5d2e1fd3cb0a007e1381f20cd70187467`
+- Snapshot SHA-256 `8b455c7015159951dbd6542875fb7d99e41f5eb07138135294d6122769cd6ba7`
+- Application, lockfile and three source SBOM hashes match the December 28 release. The December 12 audit findings remain open.
+
 ## December 28 inventory checks
 
 Both collection backups passed SQLite integrity checks and verification of 386 and 401 hashes. The database comparison found 8 unchanged protected tables, 52 separate samples and no active locks or unfinished runs. Privacy checks found no configured credential match. No new contact values appeared at the ad level. 156 possible contact flags were reviewed. See [coverage and counts](LIVE_DATA.md).

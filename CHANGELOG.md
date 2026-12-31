@@ -1,5 +1,9 @@
 # BoatScout delivery history
 
+## December 31, 2026 — Full inventory refresh
+
+The December 31 scan observed **1,026 ads**. The catalog contains **3,303 ads** with **1,132 active**, 23 sold and 2,148 stale. Compared with December 28, the collectors indexed **12 new ad IDs** and recorded **7 price decreases**. See [coverage and data quality](LIVE_DATA.md).
+
 ## December 28, 2026 — Full inventory refresh
 
 The December 28 scan observed **1,041 ads**. The catalog contains **3,291 ads** with **1,206 active**, 23 sold and 2,062 stale. Compared with December 23, the collectors indexed **13 new ad IDs** and recorded **10 price decreases**. See [coverage and data quality](LIVE_DATA.md).
